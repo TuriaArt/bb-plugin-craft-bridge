@@ -9,6 +9,7 @@ import {
 import { RenderCache } from "../src/core/render-cache.ts";
 import { locateDocument, type LocateSdk } from "../src/core/locate.ts";
 import { countLiteralOccurrences } from "../src/adapters/wordcraft.ts";
+import { buildPdfEditArgs, parsePdfCraftInfo } from "../src/adapters/pdfcraft.ts";
 import { createDefaultRegistry } from "../src/adapters/registry.ts";
 
 describe("paths", () => {
@@ -188,12 +189,48 @@ describe("countLiteralOccurrences", () => {
 });
 
 describe("registry", () => {
-  it("maps WordCraft extensions to the wordcraft adapter", () => {
+  it("maps WordCraft and PdfCraft extensions to their adapters", () => {
     const registry = createDefaultRegistry();
     for (const ext of ["docx", "doc", "odt", "rtf"]) {
       const adapter = registry.getAdapterForPath(`C:\\docs\\sample.${ext}`);
       assert.equal(adapter?.id, "wordcraft");
     }
+    const pdfAdapter = registry.getAdapterForPath("C:\\docs\\scan.PDF");
+    assert.equal(pdfAdapter?.id, "pdfcraft");
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("pdfcraft helpers", () => {
+  it("parses pdfcraft-cli info JSON including encrypted flag", () => {
+    assert.deepEqual(parsePdfCraftInfo('{"pages": 7, "encrypted": false}'), {
+      pages: 7,
+      encrypted: false,
+    });
+    assert.deepEqual(parsePdfCraftInfo('{"pdf_pages": 3, "encrypted": true}'), {
+      pages: 3,
+      encrypted: true,
+    });
+  });
+
+  it("builds safe edit arguments and rejects invalid page edits", () => {
+    assert.deepEqual(
+      buildPdfEditArgs("C:\\a.pdf", "C:\\tmp.pdf", { kind: "rotate", page: 2, degrees: 90 }, 3),
+      ["edit", "C:\\a.pdf", "--out", "C:\\tmp.pdf", "--rotate", "2:90"],
+    );
+    assert.deepEqual(
+      buildPdfEditArgs("C:\\a.pdf", "C:\\tmp.pdf", { kind: "delete", page: 2 }, 3),
+      ["edit", "C:\\a.pdf", "--out", "C:\\tmp.pdf", "--delete", "2"],
+    );
+    assert.deepEqual(
+      buildPdfEditArgs("C:\\a.pdf", "C:\\tmp.pdf", { kind: "move", fromPage: 3, toPage: 1 }, 3),
+      ["edit", "C:\\a.pdf", "--out", "C:\\tmp.pdf", "--move", "3:1"],
+    );
+    assert.throws(() =>
+      buildPdfEditArgs("C:\\a.pdf", "C:\\tmp.pdf", { kind: "delete", page: 1 }, 1),
+    );
+    assert.throws(() =>
+      buildPdfEditArgs("C:\\a.pdf", "C:\\tmp.pdf", { kind: "rotate", page: 5, degrees: 90 }, 3),
+    );
   });
 });

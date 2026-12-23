@@ -69,6 +69,22 @@ const L = IS_RU
       openedInApp: "Открыл в WordCraft",
       missingCli:
         "Не найден wordcraft-cli.exe. Установите WordCraft или укажите путь в настройках плагина Craft Bridge.",
+      openPdfApp: "Открыть в PdfCraft",
+      openedInPdfApp: "Открыл в PdfCraft",
+      loadingPdf: "Рендерю через PdfCraft...",
+      pagesCount: (n: number) => `${n} стр.`,
+      noPdfText:
+        "В этом PDF нет текстового слоя (похоже на скан). Страницы можно смотреть и поворачивать здесь, а для распознавания текста (OCR) нажмите «Открыть в PdfCraft».",
+      pdfEditHint:
+        "Безопасные операции со страницами через pdfcraft-cli (файл перезаписывается атомарно). Для заметок, подписей, OCR и редактирования текста нажмите «Открыть в PdfCraft» — после сохранения превью здесь обновится само.",
+      rotateLeft: "↺ Повернуть на 270°",
+      rotateRight: "↻ Повернуть на 90°",
+      rotate180: "⇅ Повернуть на 180°",
+      deletePage: "Удалить текущую страницу",
+      deleteLastHint: "Нельзя удалить единственную страницу PDF.",
+      movePageLabel: "Переместить текущую страницу на позицию",
+      movePageBtn: "Переместить",
+      pageOpDone: (msg: string) => msg,
     }
   : {
       pages: "Pages",
@@ -131,6 +147,22 @@ const L = IS_RU
       openedInApp: "Opened in WordCraft",
       missingCli:
         "wordcraft-cli.exe not found. Install WordCraft or set its path in Craft Bridge plugin settings.",
+      openPdfApp: "Open in PdfCraft",
+      openedInPdfApp: "Opened in PdfCraft",
+      loadingPdf: "Rendering with PdfCraft...",
+      pagesCount: (n: number) => `${n} page${n === 1 ? "" : "s"}`,
+      noPdfText:
+        "No selectable text layer found in this PDF (looks like a scan). You can preview and rotate pages here, or click Open in PdfCraft to run OCR.",
+      pdfEditHint:
+        "Safe page-level operations via pdfcraft-cli (atomic overwrite). For annotations, signing, OCR, or text edits, click Open in PdfCraft — saving refreshes this preview automatically.",
+      rotateLeft: "↺ Rotate 270°",
+      rotateRight: "↻ Rotate 90°",
+      rotate180: "⇅ Rotate 180°",
+      deletePage: "Delete current page",
+      deleteLastHint: "Cannot delete the only remaining page.",
+      movePageLabel: "Move current page to position",
+      movePageBtn: "Move",
+      pageOpDone: (msg: string) => msg,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -138,6 +170,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -205,6 +238,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const [selPopup, setSelPopup] = useState<{ x: number; y: number } | null>(null);
   const [editing, setEditing] = useState(false);
   const [editResult, setEditResult] = useState<string | null>(null);
+  const [moveTargetPage, setMoveTargetPage] = useState(1);
 
   const collectIdRef = useRef(1);
   const lastMtimeRef = useRef<number | null>(null);
@@ -212,6 +246,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
 
   const scale = ZOOM_STEPS[zoomIdx] ?? 1.5;
   const displayName = info?.name ?? path.split(/[\\/]/).pop() ?? path;
+  const isPdf = info?.adapterId === "pdfcraft" || /\.pdf$/i.test(path);
+  const openAppLabel = isPdf ? L.openPdfApp : L.openApp;
+  const loadingLabel = isPdf ? L.loadingPdf : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -704,18 +741,20 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            <button
-              type="button"
-              title={L.markupTitle}
-              style={btnStyle(markup)}
-              onClick={() => {
-                const next = !markup;
-                setMarkup(next);
-                showNotice(next ? L.markupOn : L.markupOff);
-              }}
-            >
-              {L.markup}
-            </button>
+            {!isPdf && (
+              <button
+                type="button"
+                title={L.markupTitle}
+                style={btnStyle(markup)}
+                onClick={() => {
+                  const next = !markup;
+                  setMarkup(next);
+                  showNotice(next ? L.markupOn : L.markupOff);
+                }}
+              >
+                {L.markup}
+              </button>
+            )}
           </>
         )}
 
@@ -723,7 +762,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
           ↻ {L.refresh}
         </button>
         <button type="button" style={btnStyle(false, true)} onClick={() => void handleOpenExternal()}>
-          {L.openApp}
+          {openAppLabel}
         </button>
       </div>
 
@@ -742,7 +781,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {info.words} {L.words} · {info.paragraphs} {L.paragraphs}
+            {isPdf ? L.pagesCount(info.pages) : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
             {info.readOnly ? ` · ${L.readOnly}` : ""}
           </span>
         )}
@@ -775,7 +814,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         {tab === "pages" && (
           <div style={{ display: "flex", justifyContent: "center", minHeight: "100%" }}>
             {loading && !imageBase64 ? (
-              <div style={{ padding: 32, opacity: 0.7 }}>{L.loading}</div>
+              <div style={{ padding: 32, opacity: 0.7 }}>{loadingLabel}</div>
             ) : imageBase64 ? (
               <img
                 src={`data:image/png;base64,${imageBase64}`}
@@ -814,12 +853,167 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
                 fontFamily: "inherit",
               }}
             >
-              {loading && !textContent ? L.loading : textContent}
+              {loading && !textContent ? loadingLabel : textContent || (isPdf ? L.noPdfText : "")}
             </pre>
           </div>
         )}
 
-        {tab === "edit" && (
+        {tab === "edit" && isPdf && (
+          <div
+            style={{
+              maxWidth: 560,
+              margin: "8px auto",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <div style={{ fontSize: 12, opacity: 0.8, lineHeight: 1.45 }}>{L.pdfEditHint}</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {(
+                [
+                  { deg: 90 as const, label: L.rotateRight },
+                  { deg: 180 as const, label: L.rotate180 },
+                  { deg: 270 as const, label: L.rotateLeft },
+                ]
+              ).map(({ deg, label }) => (
+                <button
+                  key={deg}
+                  type="button"
+                  disabled={editing || info?.readOnly}
+                  style={btnStyle(false)}
+                  onClick={() => {
+                    void (async () => {
+                      setEditing(true);
+                      setError(null);
+                      setEditResult(null);
+                      try {
+                        const res = await rpc.call("craft_page_edit", {
+                          path,
+                          source: sourcePayload,
+                          operation: { kind: "rotate", page, degrees: deg },
+                        });
+                        if (!res.ok) {
+                          setError(res.error ?? "PDF edit failed.");
+                          return;
+                        }
+                        if (res.info) setInfo(res.info);
+                        setEditResult(res.message ?? "Updated.");
+                        await loadPage(page, scale, false);
+                        setTab("pages");
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : String(err));
+                      } finally {
+                        setEditing(false);
+                      }
+                    })();
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 12 }}>{L.movePageLabel}:</span>
+              <input
+                type="number"
+                min={1}
+                max={totalPages}
+                value={moveTargetPage}
+                onChange={(e) => {
+                  const next = Number.parseInt(e.target.value, 10);
+                  if (Number.isFinite(next)) {
+                    setMoveTargetPage(Math.min(totalPages, Math.max(1, next)));
+                  }
+                }}
+                style={{
+                  width: 60,
+                  padding: "4px 6px",
+                  borderRadius: 5,
+                  border: "1px solid var(--border, rgba(128,128,128,0.35))",
+                  background: "var(--background, #111)",
+                  color: "inherit",
+                  fontSize: 12,
+                  textAlign: "center",
+                }}
+              />
+              <button
+                type="button"
+                disabled={editing || info?.readOnly || totalPages <= 1 || moveTargetPage === page}
+                style={btnStyle(false, true)}
+                onClick={() => {
+                  void (async () => {
+                    setEditing(true);
+                    setError(null);
+                    setEditResult(null);
+                    try {
+                      const res = await rpc.call("craft_page_edit", {
+                        path,
+                        source: sourcePayload,
+                        operation: { kind: "move", fromPage: page, toPage: moveTargetPage },
+                      });
+                      if (!res.ok) {
+                        setError(res.error ?? "PDF edit failed.");
+                        return;
+                      }
+                      if (res.info) setInfo(res.info);
+                      setEditResult(res.message ?? "Moved.");
+                      await loadPage(moveTargetPage, scale, false);
+                      setTab("pages");
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : String(err));
+                    } finally {
+                      setEditing(false);
+                    }
+                  })();
+                }}
+              >
+                {L.movePageBtn}
+              </button>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button
+                type="button"
+                disabled={editing || info?.readOnly || totalPages <= 1}
+                title={totalPages <= 1 ? L.deleteLastHint : undefined}
+                style={btnStyle(false)}
+                onClick={() => {
+                  void (async () => {
+                    setEditing(true);
+                    setError(null);
+                    setEditResult(null);
+                    try {
+                      const res = await rpc.call("craft_page_edit", {
+                        path,
+                        source: sourcePayload,
+                        operation: { kind: "delete", page },
+                      });
+                      if (!res.ok) {
+                        setError(res.error ?? "PDF edit failed.");
+                        return;
+                      }
+                      const nextPages = res.info?.pages ?? Math.max(1, totalPages - 1);
+                      const nextPage = Math.min(page, nextPages);
+                      if (res.info) setInfo(res.info);
+                      setEditResult(res.message ?? "Deleted.");
+                      await loadPage(nextPage, scale, false);
+                      setTab("pages");
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : String(err));
+                    } finally {
+                      setEditing(false);
+                    }
+                  })();
+                }}
+              >
+                {L.deletePage}
+              </button>
+              {editResult && <span style={{ fontSize: 12, opacity: 0.9 }}>{editResult}</span>}
+            </div>
+          </div>
+        )}
+
+        {tab === "edit" && !isPdf && (
           <div
             style={{
               maxWidth: 560,

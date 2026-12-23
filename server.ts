@@ -39,6 +39,23 @@ const documentInfoSchema = z.object({
   readOnly: z.boolean(),
 });
 
+const pageEditOperationSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("rotate"),
+    page: z.number().int().min(1),
+    degrees: z.union([z.literal(90), z.literal(180), z.literal(270)]),
+  }),
+  z.object({
+    kind: z.literal("delete"),
+    page: z.number().int().min(1),
+  }),
+  z.object({
+    kind: z.literal("move"),
+    fromPage: z.number().int().min(1),
+    toPage: z.number().int().min(1),
+  }),
+]);
+
 export const rpcContract = defineRpcContract({
   craft_status: {
     input: z.null(),
@@ -132,6 +149,19 @@ export const rpcContract = defineRpcContract({
       error: z.string().optional(),
     }),
   },
+  craft_page_edit: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+      operation: pageEditOperationSchema,
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      message: z.string().optional(),
+      info: documentInfoSchema.optional(),
+      error: z.string().optional(),
+    }),
+  },
 });
 
 function errorMessage(err: unknown): string {
@@ -139,13 +169,21 @@ function errorMessage(err: unknown): string {
 }
 
 export default async function plugin(bb: BbPluginApi) {
-  let cliPathOverride: string | undefined;
-  let appPathOverride: string | undefined;
+  let wordcraftCliOverride: string | undefined;
+  let wordcraftAppOverride: string | undefined;
+  let pdfcraftCliOverride: string | undefined;
+  let pdfcraftAppOverride: string | undefined;
 
-  const registry = createDefaultRegistry({
-    getCliPath: () => cliPathOverride,
-    getAppPath: () => appPathOverride,
-  });
+  const registry = createDefaultRegistry(
+    {
+      getCliPath: () => wordcraftCliOverride,
+      getAppPath: () => wordcraftAppOverride,
+    },
+    {
+      getCliPath: () => pdfcraftCliOverride,
+      getAppPath: () => pdfcraftAppOverride,
+    },
+  );
 
   const allowedExtensions = new Set(registry.getAllExtensions());
 
@@ -175,13 +213,29 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to wordcraft.exe if not installed in C:\\Program Files\\WordCraft\\",
         default: "",
       },
+      pdfcraftCliPath: {
+        type: "string",
+        label: "PdfCraft CLI path (optional)",
+        description: "Full path to pdfcraft-cli.exe if not installed in C:\\Program Files\\PdfCraft\\",
+        default: "",
+      },
+      pdfcraftAppPath: {
+        type: "string",
+        label: "PdfCraft app path (optional)",
+        description: "Full path to pdfcraft.exe if not installed in C:\\Program Files\\PdfCraft\\",
+        default: "",
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
       wordcraftAppPath: string;
+      pdfcraftCliPath: string;
+      pdfcraftAppPath: string;
     }) => {
-      cliPathOverride = values.wordcraftCliPath.trim() || undefined;
-      appPathOverride = values.wordcraftAppPath.trim() || undefined;
+      wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
+      wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
+      pdfcraftCliOverride = values.pdfcraftCliPath.trim() || undefined;
+      pdfcraftAppOverride = values.pdfcraftAppPath.trim() || undefined;
     };
     applySettings(await settings.get());
     settings.onChange((next) => applySettings(next));
@@ -189,7 +243,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (WordCraft adapter ready)");
+  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft adapters ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({
@@ -276,6 +330,26 @@ export default async function plugin(bb: BbPluginApi) {
         const { cleanPath, adapter } = await resolveAdapter(path, source);
         const result = await adapter.openExternal(cleanPath);
         return { ok: result.ok, appPath: result.appPath };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_page_edit: async ({ path, source, operation }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        if (!adapter.applyPageEdit) {
+          throw new Error(`Page editing is not supported by ${adapter.label}.`);
+        }
+        const result = await adapter.applyPageEdit({
+          path: cleanPath,
+          operation,
+        });
+        return {
+          ok: result.ok,
+          message: result.message,
+          info: result.info,
+        };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };
       }

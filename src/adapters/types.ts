@@ -63,6 +63,22 @@ export interface TextEditResponse {
   info?: DocumentInfo;
 }
 
+export type PageEditOperation =
+  | { kind: "rotate"; page: number; degrees: 90 | 180 | 270 }
+  | { kind: "delete"; page: number }
+  | { kind: "move"; fromPage: number; toPage: number };
+
+export interface PageEditRequest {
+  path: string;
+  operation: PageEditOperation;
+}
+
+export interface PageEditResponse {
+  ok: boolean;
+  message: string;
+  info?: DocumentInfo;
+}
+
 export interface CraftAdapter {
   readonly id: CraftAdapterId;
   readonly label: string;
@@ -73,5 +89,6 @@ export interface CraftAdapter {
   getText(filePath: string): Promise<{ text: string; mtimeMs: number }>;
   findMatches(req: TextFindRequest): Promise<{ matches: number }>;
   applyTextEdit(req: TextEditRequest): Promise<TextEditResponse>;
+  applyPageEdit?(req: PageEditRequest): Promise<PageEditResponse>;
   openExternal(filePath: string): Promise<{ ok: boolean; appPath: string }>;
 }

@@ -1,3 +1,4 @@
 // Browser-safe document constants shared by the plugin app and server bundles.
 
 export const WORDCRAFT_EXTENSIONS = ["docx", "doc", "odt", "rtf"] as const;
+export const PDFCRAFT_EXTENSIONS = ["pdf"] as const;

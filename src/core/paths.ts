@@ -1,10 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
-import { WORDCRAFT_EXTENSIONS } from "../shared/extensions.ts";
+import { PDFCRAFT_EXTENSIONS, WORDCRAFT_EXTENSIONS } from "../shared/extensions.ts";
 
-export { WORDCRAFT_EXTENSIONS };
-export const ALL_SUPPORTED_EXTENSIONS = new Set<string>(WORDCRAFT_EXTENSIONS);
+export { PDFCRAFT_EXTENSIONS, WORDCRAFT_EXTENSIONS };
+export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
+  ...WORDCRAFT_EXTENSIONS,
+  ...PDFCRAFT_EXTENSIONS,
+]);
 
 /**
  * Returns lowercase extension without leading dot, or empty string if none.
@@ -141,5 +144,39 @@ export function discoverWordCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["wordcraft.exe", "wordcraft"]
         : ["wordcraft"],
+  });
+}
+
+export function discoverPdfCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\PdfCraft\\pdfcraft-cli.exe",
+            "C:\\Program Files (x86)\\PdfCraft\\pdfcraft-cli.exe",
+          ]
+        : ["/Applications/PdfCraft.app/Contents/MacOS/pdfcraft-cli", "/usr/local/bin/pdfcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["pdfcraft-cli.exe", "pdfcraft-cli"]
+        : ["pdfcraft-cli"],
+  });
+}
+
+export function discoverPdfCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\PdfCraft\\pdfcraft.exe",
+            "C:\\Program Files (x86)\\PdfCraft\\pdfcraft.exe",
+          ]
+        : ["/Applications/PdfCraft.app/Contents/MacOS/pdfcraft", "/usr/local/bin/pdfcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["pdfcraft.exe", "pdfcraft"]
+        : ["pdfcraft"],
   });
 }
