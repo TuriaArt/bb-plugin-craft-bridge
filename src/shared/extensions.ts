@@ -80,3 +80,11 @@ export const LIGHTCRAFT_EXTENSIONS = [
   "jxl",
   "lcpreset",
 ] as const;
+export const EFFECTCRAFT_EXTENSIONS = [
+  "ecproj",
+  "ecprojx",
+  "ectemplate",
+  "ecpreset",
+  "aep",
+  "aepx",
+] as const;

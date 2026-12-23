@@ -132,6 +132,10 @@ const L = IS_RU
       cadLayersCount: (n: number) => `${n} сл.`,
       openLightApp: "Открыть в LightCraft",
       loadingLight: "Проявляю снимок через LightCraft...",
+      openEffectApp: "Открыть в EffectCraft",
+      loadingEffect: "Рендерю кадр через EffectCraft...",
+      effectTab: "Кадры",
+      effectMeta: (layers: number, comps: number) => `${comps} комп. · ${layers} сл.`,
     }
   : {
       pages: "Pages",
@@ -257,6 +261,10 @@ const L = IS_RU
       cadLayersCount: (n: number) => `${n} layers`,
       openLightApp: "Open in LightCraft",
       loadingLight: "Developing photo with LightCraft...",
+      openEffectApp: "Open in EffectCraft",
+      loadingEffect: "Rendering frame with EffectCraft...",
+      effectTab: "Frames",
+      effectMeta: (layers: number, comps: number) => `${comps} comps · ${layers} layers`,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -264,7 +272,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft" | "lightcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft" | "lightcraft" | "effectcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -407,52 +415,59 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isLight =
     info?.adapterId === "lightcraft" ||
     /\.(dng|cr2|cr3|nef|arw|raf|orf|rw2|pef|srw|avif|heic|heif|jxl|lcpreset)$/i.test(path);
-  const openAppLabel = isLight
-    ? L.openLightApp
-    : isCad
-      ? L.openCadApp
-      : isDesign
-        ? L.openDesignApp
-        : isFig
-          ? L.openFigApp
-          : isVector
-            ? L.openVectorApp
-            : isVideo
-              ? L.openVideoApp
-              : isPhoto
-                ? L.openPhotoApp
-                : isAudio
-                  ? L.openAudioApp
-                  : isDeck
-                    ? L.openDeckApp
-                    : isGrid
-                      ? L.openGridApp
-                      : isPdf
-                        ? L.openPdfApp
-                        : L.openApp;
-  const loadingLabel = isLight
-    ? L.loadingLight
-    : isCad
-      ? L.loadingCad
-      : isDesign
-        ? L.loadingDesign
-        : isFig
-          ? L.loadingFig
-          : isVector
-            ? L.loadingVector
-            : isVideo
-              ? L.loadingVideo
-              : isPhoto
-                ? L.loadingPhoto
-                : isAudio
-                  ? L.loadingAudio
-                  : isDeck
-                    ? L.loadingDeck
-                    : isGrid
-                      ? L.loadingGrid
-                      : isPdf
-                        ? L.loadingPdf
-                        : L.loading;
+  const isEffect =
+    info?.adapterId === "effectcraft" ||
+    /\.(ecproj|ecprojx|ectemplate|ecpreset|aep|aepx)$/i.test(path);
+  const openAppLabel = isEffect
+    ? L.openEffectApp
+    : isLight
+      ? L.openLightApp
+      : isCad
+        ? L.openCadApp
+        : isDesign
+          ? L.openDesignApp
+          : isFig
+            ? L.openFigApp
+            : isVector
+              ? L.openVectorApp
+              : isVideo
+                ? L.openVideoApp
+                : isPhoto
+                  ? L.openPhotoApp
+                  : isAudio
+                    ? L.openAudioApp
+                    : isDeck
+                      ? L.openDeckApp
+                      : isGrid
+                        ? L.openGridApp
+                        : isPdf
+                          ? L.openPdfApp
+                          : L.openApp;
+  const loadingLabel = isEffect
+    ? L.loadingEffect
+    : isLight
+      ? L.loadingLight
+      : isCad
+        ? L.loadingCad
+        : isDesign
+          ? L.loadingDesign
+          : isFig
+            ? L.loadingFig
+            : isVector
+              ? L.loadingVector
+              : isVideo
+                ? L.loadingVideo
+                : isPhoto
+                  ? L.loadingPhoto
+                  : isAudio
+                    ? L.loadingAudio
+                    : isDeck
+                      ? L.loadingDeck
+                      : isGrid
+                        ? L.loadingGrid
+                        : isPdf
+                          ? L.loadingPdf
+                          : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -996,24 +1011,26 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isLight || isCad || isFig || isVector
-              ? L.imageTab
-              : isVideo
-                ? L.videoTab
-                : isPhoto
-                  ? L.imageTab
-                  : isAudio
-                    ? L.audioTab
-                    : isDeck
-                      ? L.slidesTab
-                      : isGrid
-                        ? L.tableTab
-                        : L.pages}
+            {isEffect
+              ? L.effectTab
+              : isLight || isCad || isFig || isVector
+                ? L.imageTab
+                : isVideo
+                  ? L.videoTab
+                  : isPhoto
+                    ? L.imageTab
+                    : isAudio
+                      ? L.audioTab
+                      : isDeck
+                        ? L.slidesTab
+                        : isGrid
+                          ? L.tableTab
+                          : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
-            {isLight || isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
+            {isEffect || isLight || isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && !isLight && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -1104,7 +1121,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && !isLight && (
+            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -1144,7 +1161,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isLight
+            {isEffect
+              ? L.effectMeta(info.words, info.paragraphs)
+              : isLight
               ? info.words > 0 && info.paragraphs > 0
                 ? `${info.words} × ${info.paragraphs} px`
                 : `${(info.size / 1024).toFixed(1)} KB`

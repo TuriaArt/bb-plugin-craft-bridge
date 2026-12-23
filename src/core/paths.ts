@@ -5,6 +5,7 @@ import {
   CADCRAFT_EXTENSIONS,
   DECKCRAFT_EXTENSIONS,
   DESIGNCRAFT_EXTENSIONS,
+  EFFECTCRAFT_EXTENSIONS,
   FIGCRAFT_EXTENSIONS,
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
@@ -20,6 +21,7 @@ export {
   CADCRAFT_EXTENSIONS,
   DECKCRAFT_EXTENSIONS,
   DESIGNCRAFT_EXTENSIONS,
+  EFFECTCRAFT_EXTENSIONS,
   FIGCRAFT_EXTENSIONS,
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
@@ -43,6 +45,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...DESIGNCRAFT_EXTENSIONS,
   ...CADCRAFT_EXTENSIONS,
   ...LIGHTCRAFT_EXTENSIONS,
+  ...EFFECTCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -554,5 +557,39 @@ export function discoverLightCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["lightcraft.exe", "lightcraft"]
         : ["lightcraft"],
+  });
+}
+
+export function discoverEffectCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\EffectCraft\\effectcraft-cli.exe",
+            "C:\\Program Files (x86)\\EffectCraft\\effectcraft-cli.exe",
+          ]
+        : ["/Applications/EffectCraft.app/Contents/MacOS/effectcraft-cli", "/usr/local/bin/effectcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["effectcraft-cli.exe", "effectcraft-cli"]
+        : ["effectcraft-cli"],
+  });
+}
+
+export function discoverEffectCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\EffectCraft\\effectcraft.exe",
+            "C:\\Program Files (x86)\\EffectCraft\\effectcraft.exe",
+          ]
+        : ["/Applications/EffectCraft.app/Contents/MacOS/effectcraft", "/usr/local/bin/effectcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["effectcraft.exe", "effectcraft"]
+        : ["effectcraft"],
   });
 }

@@ -20,6 +20,7 @@ import {
   videoMimeForExtension,
 } from "../src/adapters/filmcraft.ts";
 import { formatCadCraftSummary, parseCadCraftInfo } from "../src/adapters/cadcraft.ts";
+import { formatEffectCraftSummary, parseEffectCraftInfo } from "../src/adapters/effectcraft.ts";
 import { formatLightCraftSummary, parseLightCraftRenderOutput } from "../src/adapters/lightcraft.ts";
 import { formatDesignCraftSummary, parseDesignCraftInspect } from "../src/adapters/designcraft.ts";
 import { formatFigCraftSummary, parseFigCraftInfo } from "../src/adapters/figcraft.ts";
@@ -253,7 +254,26 @@ describe("registry", () => {
       const lcAdapter = registry.getAdapterForPath(`C:\\raw\\shot.${ext}`);
       assert.equal(lcAdapter?.id, "lightcraft");
     }
+    for (const ext of ["ecproj", "ecprojx", "ectemplate", "ecpreset", "aep", "aepx"]) {
+      const ecAdapter = registry.getAdapterForPath(`C:\\vfx\\intro.${ext}`);
+      assert.equal(ecAdapter?.id, "effectcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("effectcraft helpers", () => {
+  it("parses effectcraft-cli info --json and formats summary", () => {
+    const info = parseEffectCraftInfo(
+      '{"activeComp":{"name":"Intro","width":1920,"height":1080,"frameRate":29.97,"duration":10,"layers":[{"name":"Title","type":"Text"}]},"project":{"bitDepth":"8 bpc","items":[{"type":"Composition"},{"type":"Solid"}]}}',
+    );
+    assert.equal(info.compName, "Intro");
+    assert.equal(info.width, 1920);
+    assert.equal(info.compCount, 1);
+    const summary = formatEffectCraftSummary(info);
+    assert.ok(summary.includes("Active comp: Intro"));
+    assert.ok(summary.includes("1920 × 1080 px"));
+    assert.ok(summary.includes("Title (Text)"));
   });
 });
 

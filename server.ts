@@ -19,7 +19,7 @@ const fileSourceSchema = z
   .strict();
 
 const adapterStatusSchema = z.object({
-  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft", "figcraft", "designcraft", "cadcraft", "lightcraft"]),
+  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft", "figcraft", "designcraft", "cadcraft", "lightcraft", "effectcraft"]),
   label: z.string(),
   extensions: z.array(z.string()),
   cliPath: z.string().nullable(),
@@ -32,7 +32,7 @@ const adapterStatusSchema = z.object({
 const documentInfoSchema = z.object({
   path: z.string(),
   name: z.string(),
-  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft", "figcraft", "designcraft", "cadcraft", "lightcraft"]),
+  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft", "figcraft", "designcraft", "cadcraft", "lightcraft", "effectcraft"]),
   pages: z.number(),
   words: z.number(),
   paragraphs: z.number(),
@@ -269,6 +269,8 @@ export default async function plugin(bb: BbPluginApi) {
   let cadcraftAppOverride: string | undefined;
   let lightcraftCliOverride: string | undefined;
   let lightcraftAppOverride: string | undefined;
+  let effectcraftCliOverride: string | undefined;
+  let effectcraftAppOverride: string | undefined;
   let enabledAdapters = createDefaultAdapterToggles();
 
   const registry = createDefaultRegistry(
@@ -319,6 +321,10 @@ export default async function plugin(bb: BbPluginApi) {
     {
       getCliPath: () => lightcraftCliOverride,
       getAppPath: () => lightcraftAppOverride,
+    },
+    {
+      getCliPath: () => effectcraftCliOverride,
+      getAppPath: () => effectcraftAppOverride,
     },
   );
 
@@ -487,6 +493,18 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to lightcraft.exe if not installed in C:\\Program Files\\LightCraft\\",
         default: "",
       },
+      effectcraftCliPath: {
+        type: "string",
+        label: "EffectCraft CLI path (optional)",
+        description: "Full path to effectcraft-cli.exe if not installed in C:\\Program Files\\EffectCraft\\",
+        default: "",
+      },
+      effectcraftAppPath: {
+        type: "string",
+        label: "EffectCraft app path (optional)",
+        description: "Full path to effectcraft.exe if not installed in C:\\Program Files\\EffectCraft\\",
+        default: "",
+      },
       enableWordcraft: {
         type: "boolean",
         label: "Enable WordCraft (.docx, .doc, .odt, .rtf)",
@@ -559,6 +577,12 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Turn off if you don't want Craft Bridge to handle camera RAW and next-gen photos.",
         default: true,
       },
+      enableEffectcraft: {
+        type: "boolean",
+        label: "Enable EffectCraft (.ecproj, .ecprojx, .ectemplate, .ecpreset, .aep)",
+        description: "Turn off if you don't want Craft Bridge to handle VFX projects.",
+        default: true,
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
@@ -585,6 +609,8 @@ export default async function plugin(bb: BbPluginApi) {
       cadcraftAppPath: string;
       lightcraftCliPath: string;
       lightcraftAppPath: string;
+      effectcraftCliPath: string;
+      effectcraftAppPath: string;
       enableWordcraft: boolean;
       enablePdfcraft: boolean;
       enableGridcraft: boolean;
@@ -597,6 +623,7 @@ export default async function plugin(bb: BbPluginApi) {
       enableDesigncraft: boolean;
       enableCadcraft: boolean;
       enableLightcraft: boolean;
+      enableEffectcraft: boolean;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
@@ -622,6 +649,8 @@ export default async function plugin(bb: BbPluginApi) {
       cadcraftAppOverride = values.cadcraftAppPath.trim() || undefined;
       lightcraftCliOverride = values.lightcraftCliPath.trim() || undefined;
       lightcraftAppOverride = values.lightcraftAppPath.trim() || undefined;
+      effectcraftCliOverride = values.effectcraftCliPath.trim() || undefined;
+      effectcraftAppOverride = values.effectcraftAppPath.trim() || undefined;
       enabledAdapters = {
         wordcraft: values.enableWordcraft !== false,
         pdfcraft: values.enablePdfcraft !== false,
@@ -635,6 +664,7 @@ export default async function plugin(bb: BbPluginApi) {
         designcraft: values.enableDesigncraft !== false,
         cadcraft: values.enableCadcraft !== false,
         lightcraft: values.enableLightcraft !== false,
+        effectcraft: values.enableEffectcraft !== false,
       };
     };
     applySettings(await settings.get());
@@ -643,7 +673,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (12 adapters ready)");
+  bb.log.info("Craft Bridge loaded (13 adapters ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({

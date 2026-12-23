@@ -2,6 +2,7 @@ import { getExtension } from "../core/paths.ts";
 import { CadCraftAdapter, type CadCraftConfigProvider } from "./cadcraft.ts";
 import { DeckCraftAdapter, type DeckCraftConfigProvider } from "./deckcraft.ts";
 import { DesignCraftAdapter, type DesignCraftConfigProvider } from "./designcraft.ts";
+import { EffectCraftAdapter, type EffectCraftConfigProvider } from "./effectcraft.ts";
 import { FigCraftAdapter, type FigCraftConfigProvider } from "./figcraft.ts";
 import { FilmCraftAdapter, type FilmCraftConfigProvider } from "./filmcraft.ts";
 import { GridCraftAdapter, type GridCraftConfigProvider } from "./gridcraft.ts";
@@ -52,6 +53,7 @@ export function createDefaultRegistry(
   designCraftConfig?: DesignCraftConfigProvider,
   cadCraftConfig?: CadCraftConfigProvider,
   lightCraftConfig?: LightCraftConfigProvider,
+  effectCraftConfig?: EffectCraftConfigProvider,
 ): CraftAdapterRegistry {
   return new CraftAdapterRegistry([
     new WordCraftAdapter(wordCraftConfig),
@@ -66,5 +68,6 @@ export function createDefaultRegistry(
     new DesignCraftAdapter(designCraftConfig),
     new CadCraftAdapter(cadCraftConfig),
     new LightCraftAdapter(lightCraftConfig),
+    new EffectCraftAdapter(effectCraftConfig),
   ]);
 }
