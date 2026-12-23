@@ -1,26 +1,47 @@
 # Craft Bridge (`bb-plugin-craft-bridge`)
 
-Local-first BB IDE plugin that bridges BB with your installed Craft desktop apps — starting with **WordCraft** (`.docx`, `.doc`, `.odt`, `.rtf`).
+Local-first BB IDE plugin that bridges BB with your installed Craft desktop apps.
 
-When an agent shares a document link in chat, click it to open a crisp, accurate preview right beside the conversation:
+When an agent shares a file link in chat, click it to preview, inspect metadata, quote fragments or timecodes into the composer, make safe edits, or jump straight into the native Craft desktop app.
 
-- **Pages**: page-by-page PNG preview rendered by your local `wordcraft-cli.exe`, with zoom, page-number jump, and a **Revisions** toggle for comments and tracked changes.
-- **Text**: selectable plain text so you can highlight any passage and click **Quote to chat**, **To Find** (opens the Edit tab pre-filled), or **Add to list** — collect numbered fragments (optionally with the note from the bottom field) and send them all in one message for numbered comments like “1 — fix this, 2 — change that”.
-- **Edit**: safe literal find with match count, safe replacement via `wordcraft-cli run` and atomic temp-file writes (preserves styles, tables, headers, and footers). Choose one occurrence (default) or all matches, plus case-sensitive / whole-word options.
-- **Review bar**: send notes or a one-click **Looks good** approval straight into the active chat composer.
-- **Open in WordCraft**: launch the native `wordcraft.exe` window for heavy layout edits; when you save (`Ctrl+S`), the BB preview refreshes automatically.
+## Supported Apps (8 Adapters)
+
+| Version | Adapter | Extensions | Key Features |
+| :--- | :--- | :--- | :--- |
+| **v0.1.0** | **WordCraft** | `.docx`, `.doc`, `.odt`, `.rtf` | Page PNG preview, revisions toggle, selectable text & quote list, safe find/replace |
+| **v0.2.0** | **PdfCraft** | `.pdf` | Page PNG preview, text layer view, atomic rotate / move / delete |
+| **v0.3.0** | **GridCraft** | `.xlsx`, `.xls`, `.csv`, `.tsv`, `.ods` | Multi-sheet table preview, formulas toggle (`200×30` cap) |
+| **v0.4.0** | **DeckCraft** | `.pptx`, `.deckcraft` | Slide PNG preview with LRU cache, outline & speaker notes |
+| **v0.5.0** | **SoundCraft** | `.wav`, `.mp3`, `.flac`, `.m4a`, `.ogg`, `.opus`, `.aac`, `.aiff`, `.scraft` | Inline `<audio>` player (`<= 25 MB`), timecode button, metadata JSON |
+| **v0.6.0** | **PhotoCraft** | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.psd`, `.pcraft`, `.exr` | Image preview, layered format conversion, size/mode/DPI/layers info |
+| **v0.7.0** | **FilmCraft** | `.mp4`, `.mov`, `.mkv`, `.webm`, `.avi`, `.mxf`, `.m4v`, `.ts`, `.mts`, `.fcproj` | Inline `<video>` player (`<= 25 MB`), timecode button, `filmcraft-cli probe` JSON |
+| **v0.8.0** | **VectorCraft** | `.svg`, `.svgz`, `.ai`, `.ait`, `.eps`, `.vectorcraft`, `.drawcraft`, `.vctemplate`, `.dxf`, `.cdr`, `.afdesign` | Artboard PNG render with zoom, object/layer/font summary |
+
+## Screenshots
+
+### VectorCraft (`v0.8.0`)
+![VectorCraft Preview](docs/screenshots/vectorcraft-preview.jpg)
+![VectorCraft Info](docs/screenshots/vectorcraft-info.jpg)
+![VectorCraft App](docs/screenshots/vectorcraft-app.jpg)
+
+### FilmCraft (`v0.7.0`)
+![FilmCraft Player](docs/screenshots/filmcraft-player.jpg)
+![FilmCraft Probe](docs/screenshots/filmcraft-probe.jpg)
+![FilmCraft App](docs/screenshots/filmcraft-app.jpg)
+
+### PhotoCraft (`v0.6.0`)
+![PhotoCraft Preview](docs/screenshots/photocraft-preview.jpg)
+![PhotoCraft Info](docs/screenshots/photocraft-info.jpg)
+![PhotoCraft App](docs/screenshots/photocraft-app.jpg)
+
+### SoundCraft (`v0.5.0`)
+![SoundCraft Player](docs/screenshots/soundcraft-player.jpg)
 
 ## Requirements
 
 - BB IDE `>= 0.52`
-- [WordCraft](https://artcraft.com) installed locally (auto-detected from `C:\Program Files\WordCraft\`, `PATH`, or plugin settings).
-- Chat links are resolved for absolute paths and workspace-relative paths (environment worktree or thread storage). Files that live on a different host than the BB server are rejected because the local CLI runs on the BB machine.
-
-## Roadmap
-
-- **v0.1.0** — WordCraft adapter (`.docx`, `.doc`, `.odt`, `.rtf`)
-- **v0.2.0** — PdfCraft adapter (`.pdf`)
-- **v0.3.0** — GridCraft adapter (`.xlsx`, `.csv`, `.tsv`)
+- Installed Craft desktop apps (auto-detected from `C:\Program Files\<App>\`, `PATH`, or plugin settings).
+- Chat links are resolved for absolute paths and workspace-relative paths (environment worktree or thread storage). Files on remote hosts are rejected because the local CLI runs on the BB machine.
 
 ## License
 
