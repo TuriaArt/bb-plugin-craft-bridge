@@ -71,6 +71,7 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 ### TextureCraft (`v1.6.0`)
 ![TextureCraft 3D Viewport](docs/screenshots/texturecraft-3d.jpg)
 ![TextureCraft App](docs/screenshots/texturecraft-app.jpg)
+![TextureCraft World Space Normal](docs/screenshots/texturecraft-normal.jpg)
 
 ### FilmCraft (`v0.7.0`)
 ![FilmCraft Player](docs/screenshots/filmcraft-player.jpg)
