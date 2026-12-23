@@ -4,7 +4,7 @@ Local-first BB IDE plugin that bridges BB with your installed Craft desktop apps
 
 When an agent shares a file link in chat, click it to preview, inspect metadata, quote fragments or timecodes into the composer, make safe edits, or jump straight into the native Craft desktop app.
 
-## Supported Apps (16 Adapters)
+## Supported Apps (17 Adapters)
 
 | Version | Adapter | Extensions | Key Features |
 | :--- | :--- | :--- | :--- |
@@ -25,6 +25,7 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 | **v1.4.0** | **SolidCraft** | `.sc`, `.step`, `.stp`, `.iges`, `.igs`, `.stl`, `.3mf` | 4-view GPU 3D snapshots (`iso`/`front`/`top`/`right`), mass/volume/topology info |
 | **v1.5.0** | **MaterialCraft** | `.mcmat`, `.mcraft`, `.sbs`, `.sbsar` | 4-scene 3D PBR material previews (`material_ball`/`sphere`/`rounded_cube`/`torus`), no GPU needed |
 | **v1.6.0** | **TextureCraft** | `.tcraft`, `.spp`, `.glb`, `.gltf`, `.obj`, `.fbx`, `.dae`, `.ply`, `.abc`, `.usd`, `.usdz` | 3-view GPU viewport (`3d`/`uv`/`2d`), texture sets & layers info |
+| **v1.7.0** | **MailCraft** | `.mailcraft`, `.eml`, `.mbox`, `.ics`, `.vcf` | Mailbox summary & message list (`mailcraft-cli`), selectable quotes, fixed bottom review bar |
 
 ## Screenshots
 
@@ -72,6 +73,10 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 ![TextureCraft 3D Viewport](docs/screenshots/texturecraft-3d.jpg)
 ![TextureCraft App](docs/screenshots/texturecraft-app.jpg)
 ![TextureCraft World Space Normal](docs/screenshots/texturecraft-normal.jpg)
+
+### MailCraft (`v1.7.0`)
+![MailCraft Messages](docs/screenshots/mailcraft-messages.jpg)
+![MailCraft App](docs/screenshots/mailcraft-app.jpg)
 
 ### FilmCraft (`v0.7.0`)
 ![FilmCraft Player](docs/screenshots/filmcraft-player.jpg)

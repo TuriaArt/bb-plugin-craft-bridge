@@ -8,6 +8,7 @@ import {
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   LIGHTCRAFT_EXTENSIONS,
+  MAILCRAFT_EXTENSIONS,
   MATERIALCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
@@ -129,6 +130,13 @@ export default definePluginApp((app) => {
     id: "texturecraft",
     title: "Craft Bridge — TextureCraft",
     extensions: [...TEXTURECRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "mailcraft",
+    title: "Craft Bridge — MailCraft",
+    extensions: [...MAILCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

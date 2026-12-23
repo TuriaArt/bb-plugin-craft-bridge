@@ -10,6 +10,7 @@ import {
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   LIGHTCRAFT_EXTENSIONS,
+  MAILCRAFT_EXTENSIONS,
   MATERIALCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
@@ -29,6 +30,7 @@ export {
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   LIGHTCRAFT_EXTENSIONS,
+  MAILCRAFT_EXTENSIONS,
   MATERIALCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
@@ -55,6 +57,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...SOLIDCRAFT_EXTENSIONS,
   ...MATERIALCRAFT_EXTENSIONS,
   ...TEXTURECRAFT_EXTENSIONS,
+  ...MAILCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -702,5 +705,39 @@ export function discoverTextureCraftApp(configuredPath?: string): string | null 
       process.platform === "win32"
         ? ["texturecraft.exe", "texturecraft"]
         : ["texturecraft"],
+  });
+}
+
+export function discoverMailCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\MailCraft\\mailcraft-cli.exe",
+            "C:\\Program Files (x86)\\MailCraft\\mailcraft-cli.exe",
+          ]
+        : ["/Applications/MailCraft.app/Contents/MacOS/mailcraft-cli", "/usr/local/bin/mailcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["mailcraft-cli.exe", "mailcraft-cli"]
+        : ["mailcraft-cli"],
+  });
+}
+
+export function discoverMailCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\MailCraft\\mailcraft.exe",
+            "C:\\Program Files (x86)\\MailCraft\\mailcraft.exe",
+          ]
+        : ["/Applications/MailCraft.app/Contents/MacOS/mailcraft", "/usr/local/bin/mailcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["mailcraft.exe", "mailcraft"]
+        : ["mailcraft"],
   });
 }

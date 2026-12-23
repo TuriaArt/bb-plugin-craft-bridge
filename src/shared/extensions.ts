@@ -111,3 +111,4 @@ export const TEXTURECRAFT_EXTENSIONS = [
   "usd",
   "usdz",
 ] as const;
+export const MAILCRAFT_EXTENSIONS = ["mailcraft", "eml", "mbox", "ics", "vcf"] as const;

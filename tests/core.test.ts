@@ -21,6 +21,7 @@ import {
 } from "../src/adapters/filmcraft.ts";
 import { formatCadCraftSummary, parseCadCraftInfo } from "../src/adapters/cadcraft.ts";
 import { formatEffectCraftSummary, parseEffectCraftInfo } from "../src/adapters/effectcraft.ts";
+import { formatMailCraftListing, parseMailCraftInfo } from "../src/adapters/mailcraft.ts";
 import { formatMaterialCraftSummary, materialCraftSceneForPage, parseMaterialCraftInfo } from "../src/adapters/materialcraft.ts";
 import { formatTextureCraftSummary, parseTextureCraftInfo, textureCraftViewForPage } from "../src/adapters/texturecraft.ts";
 import { formatSolidCraftSummary, parseSolidCraftEval, solidCraftViewForPage } from "../src/adapters/solidcraft.ts";
@@ -273,7 +274,28 @@ describe("registry", () => {
       const tcAdapter = registry.getAdapterForPath(`C:\\tex\\crate.${ext}`);
       assert.equal(tcAdapter?.id, "texturecraft");
     }
+    for (const ext of ["mailcraft", "eml", "mbox", "ics", "vcf"]) {
+      const mcAdapter = registry.getAdapterForPath(`C:\\mail\\inbox.${ext}`);
+      assert.equal(mcAdapter?.id, "mailcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("mailcraft helpers", () => {
+  it("parses mailcraft-cli info and formats mailbox listing", () => {
+    const info = parseMailCraftInfo(
+      '{"messages":25,"unread":5,"folders":10,"contacts":9,"events":10,"tasks":6}',
+    );
+    assert.equal(info.messages, 25);
+    assert.equal(info.unread, 5);
+    const text = formatMailCraftListing(
+      info,
+      '{"messages":[{"subject":"Welcome","from":"Alice","date":"2026-12-23T00:00:00Z","read":false,"snippet":"Hello"}]}',
+    );
+    assert.ok(text.includes("Messages: 25 (5 unread)"));
+    assert.ok(text.includes("● Welcome"));
+    assert.ok(text.includes("Alice · 2026-12-23"));
   });
 });
 
