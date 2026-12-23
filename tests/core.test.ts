@@ -22,6 +22,7 @@ import {
 import { formatCadCraftSummary, parseCadCraftInfo } from "../src/adapters/cadcraft.ts";
 import { formatEffectCraftSummary, parseEffectCraftInfo } from "../src/adapters/effectcraft.ts";
 import { formatMaterialCraftSummary, materialCraftSceneForPage, parseMaterialCraftInfo } from "../src/adapters/materialcraft.ts";
+import { formatTextureCraftSummary, parseTextureCraftInfo, textureCraftViewForPage } from "../src/adapters/texturecraft.ts";
 import { formatSolidCraftSummary, parseSolidCraftEval, solidCraftViewForPage } from "../src/adapters/solidcraft.ts";
 import { formatLightCraftSummary, parseLightCraftRenderOutput } from "../src/adapters/lightcraft.ts";
 import { formatDesignCraftSummary, parseDesignCraftInspect } from "../src/adapters/designcraft.ts";
@@ -268,7 +269,28 @@ describe("registry", () => {
       const mcAdapter = registry.getAdapterForPath(`C:\\mat\\brick.${ext}`);
       assert.equal(mcAdapter?.id, "materialcraft");
     }
+    for (const ext of ["tcraft", "spp", "glb", "gltf", "obj", "fbx", "dae", "ply", "abc", "usd", "usdz"]) {
+      const tcAdapter = registry.getAdapterForPath(`C:\\tex\\crate.${ext}`);
+      assert.equal(tcAdapter?.id, "texturecraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("texturecraft helpers", () => {
+  it("parses texturecraft-cli info JSON, maps view pages, and formats summary", () => {
+    const info = parseTextureCraftInfo(
+      '{"textureSets":[{"name":"Crate","layers":[{},{}]}],"mesh":{"triangles":1200}}',
+    );
+    assert.equal(info.textureSetCount, 1);
+    assert.equal(info.layerCount, 2);
+    assert.equal(info.triangles, 1200);
+    assert.equal(textureCraftViewForPage(1), "3d");
+    assert.equal(textureCraftViewForPage(2), "uv");
+    assert.equal(textureCraftViewForPage(3), "2d");
+    const summary = formatTextureCraftSummary(info);
+    assert.ok(summary.includes("Crate"));
+    assert.ok(summary.includes("Triangles: 1200"));
   });
 });
 

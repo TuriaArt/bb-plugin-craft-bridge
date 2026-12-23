@@ -15,6 +15,7 @@ import {
   PHOTOCRAFT_EXTENSIONS,
   SOLIDCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
+  TEXTURECRAFT_EXTENSIONS,
   VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "../shared/extensions.ts";
@@ -33,6 +34,7 @@ export {
   PHOTOCRAFT_EXTENSIONS,
   SOLIDCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
+  TEXTURECRAFT_EXTENSIONS,
   VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 };
@@ -52,6 +54,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...EFFECTCRAFT_EXTENSIONS,
   ...SOLIDCRAFT_EXTENSIONS,
   ...MATERIALCRAFT_EXTENSIONS,
+  ...TEXTURECRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -665,5 +668,39 @@ export function discoverMaterialCraftApp(configuredPath?: string): string | null
       process.platform === "win32"
         ? ["materialcraft.exe", "materialcraft"]
         : ["materialcraft"],
+  });
+}
+
+export function discoverTextureCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\TextureCraft\\texturecraft-cli.exe",
+            "C:\\Program Files (x86)\\TextureCraft\\texturecraft-cli.exe",
+          ]
+        : ["/Applications/TextureCraft.app/Contents/MacOS/texturecraft-cli", "/usr/local/bin/texturecraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["texturecraft-cli.exe", "texturecraft-cli"]
+        : ["texturecraft-cli"],
+  });
+}
+
+export function discoverTextureCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\TextureCraft\\texturecraft.exe",
+            "C:\\Program Files (x86)\\TextureCraft\\texturecraft.exe",
+          ]
+        : ["/Applications/TextureCraft.app/Contents/MacOS/texturecraft", "/usr/local/bin/texturecraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["texturecraft.exe", "texturecraft"]
+        : ["texturecraft"],
   });
 }

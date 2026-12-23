@@ -19,6 +19,7 @@ export function createDefaultAdapterToggles(): AdapterToggleMap {
     effectcraft: true,
     solidcraft: true,
     materialcraft: true,
+    texturecraft: true,
   };
 }
 

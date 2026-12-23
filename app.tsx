@@ -13,6 +13,7 @@ import {
   PHOTOCRAFT_EXTENSIONS,
   SOLIDCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
+  TEXTURECRAFT_EXTENSIONS,
   VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "./src/shared/extensions.ts";
@@ -121,6 +122,13 @@ export default definePluginApp((app) => {
     id: "materialcraft",
     title: "Craft Bridge — MaterialCraft",
     extensions: [...MATERIALCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "texturecraft",
+    title: "Craft Bridge — TextureCraft",
+    extensions: [...TEXTURECRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

@@ -144,6 +144,10 @@ const L = IS_RU
       loadingMaterial: "Рендерю 3D-материал через MaterialCraft...",
       materialTab: "Материал",
       materialMeta: (graphs: number, docs: number) => `${docs} док. · ${graphs} граф.`,
+      openTextureApp: "Открыть в TextureCraft",
+      loadingTexture: "Рендерю 3D-текстуру через TextureCraft...",
+      textureTab: "3D / UV",
+      textureMeta: (sets: number, layers: number) => `${sets} наб. · ${layers} сл.`,
     }
   : {
       pages: "Pages",
@@ -281,6 +285,10 @@ const L = IS_RU
       loadingMaterial: "Rendering 3D material with MaterialCraft...",
       materialTab: "Material",
       materialMeta: (graphs: number, docs: number) => `${docs} docs · ${graphs} graphs`,
+      openTextureApp: "Open in TextureCraft",
+      loadingTexture: "Rendering 3D texture with TextureCraft...",
+      textureTab: "3D / UV",
+      textureMeta: (sets: number, layers: number) => `${sets} sets · ${layers} layers`,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -288,7 +296,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft" | "lightcraft" | "effectcraft" | "solidcraft" | "materialcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft" | "lightcraft" | "effectcraft" | "solidcraft" | "materialcraft" | "texturecraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -440,64 +448,71 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isMaterial =
     info?.adapterId === "materialcraft" ||
     /\.(mcmat|mcraft|sbs|sbsar)$/i.test(path);
-  const openAppLabel = isMaterial
-    ? L.openMaterialApp
-    : isSolid
-      ? L.openSolidApp
-      : isEffect
-        ? L.openEffectApp
-        : isLight
-          ? L.openLightApp
-          : isCad
-            ? L.openCadApp
-            : isDesign
-              ? L.openDesignApp
-              : isFig
-                ? L.openFigApp
-                : isVector
-                  ? L.openVectorApp
-                  : isVideo
-                    ? L.openVideoApp
-                    : isPhoto
-                      ? L.openPhotoApp
-                      : isAudio
-                        ? L.openAudioApp
-                        : isDeck
-                          ? L.openDeckApp
-                          : isGrid
-                            ? L.openGridApp
-                            : isPdf
-                              ? L.openPdfApp
-                              : L.openApp;
-  const loadingLabel = isMaterial
-    ? L.loadingMaterial
-    : isSolid
-      ? L.loadingSolid
-      : isEffect
-        ? L.loadingEffect
-        : isLight
-          ? L.loadingLight
-          : isCad
-            ? L.loadingCad
-            : isDesign
-              ? L.loadingDesign
-              : isFig
-                ? L.loadingFig
-                : isVector
-                  ? L.loadingVector
-                  : isVideo
-                    ? L.loadingVideo
-                    : isPhoto
-                      ? L.loadingPhoto
-                      : isAudio
-                        ? L.loadingAudio
-                        : isDeck
-                          ? L.loadingDeck
-                          : isGrid
-                            ? L.loadingGrid
-                            : isPdf
-                              ? L.loadingPdf
-                              : L.loading;
+  const isTexture =
+    info?.adapterId === "texturecraft" ||
+    /\.(tcraft|spp|glb|gltf|obj|fbx|dae|ply|abc|usd|usdz)$/i.test(path);
+  const openAppLabel = isTexture
+    ? L.openTextureApp
+    : isMaterial
+      ? L.openMaterialApp
+      : isSolid
+        ? L.openSolidApp
+        : isEffect
+          ? L.openEffectApp
+          : isLight
+            ? L.openLightApp
+            : isCad
+              ? L.openCadApp
+              : isDesign
+                ? L.openDesignApp
+                : isFig
+                  ? L.openFigApp
+                  : isVector
+                    ? L.openVectorApp
+                    : isVideo
+                      ? L.openVideoApp
+                      : isPhoto
+                        ? L.openPhotoApp
+                        : isAudio
+                          ? L.openAudioApp
+                          : isDeck
+                            ? L.openDeckApp
+                            : isGrid
+                              ? L.openGridApp
+                              : isPdf
+                                ? L.openPdfApp
+                                : L.openApp;
+  const loadingLabel = isTexture
+    ? L.loadingTexture
+    : isMaterial
+      ? L.loadingMaterial
+      : isSolid
+        ? L.loadingSolid
+        : isEffect
+          ? L.loadingEffect
+          : isLight
+            ? L.loadingLight
+            : isCad
+              ? L.loadingCad
+              : isDesign
+                ? L.loadingDesign
+                : isFig
+                  ? L.loadingFig
+                  : isVector
+                    ? L.loadingVector
+                    : isVideo
+                      ? L.loadingVideo
+                      : isPhoto
+                        ? L.loadingPhoto
+                        : isAudio
+                          ? L.loadingAudio
+                          : isDeck
+                            ? L.loadingDeck
+                            : isGrid
+                              ? L.loadingGrid
+                              : isPdf
+                                ? L.loadingPdf
+                                : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -1041,30 +1056,32 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isMaterial
-              ? L.materialTab
-              : isSolid
-                ? L.solidTab
-                : isEffect
-                  ? L.effectTab
-                  : isLight || isCad || isFig || isVector
-                    ? L.imageTab
-                    : isVideo
-                      ? L.videoTab
-                      : isPhoto
-                        ? L.imageTab
-                        : isAudio
-                          ? L.audioTab
-                          : isDeck
-                            ? L.slidesTab
-                            : isGrid
-                              ? L.tableTab
-                              : L.pages}
+            {isTexture
+              ? L.textureTab
+              : isMaterial
+                ? L.materialTab
+                : isSolid
+                  ? L.solidTab
+                  : isEffect
+                    ? L.effectTab
+                    : isLight || isCad || isFig || isVector
+                      ? L.imageTab
+                      : isVideo
+                        ? L.videoTab
+                        : isPhoto
+                          ? L.imageTab
+                          : isAudio
+                            ? L.audioTab
+                            : isDeck
+                              ? L.slidesTab
+                              : isGrid
+                                ? L.tableTab
+                                : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
-            {isMaterial || isSolid || isEffect || isLight || isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
+            {isTexture || isMaterial || isSolid || isEffect || isLight || isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && !isSolid && !isMaterial && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && !isSolid && !isMaterial && !isTexture && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -1155,7 +1172,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && !isSolid && !isMaterial && (
+            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && !isSolid && !isMaterial && !isTexture && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -1195,7 +1212,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isMaterial
+            {isTexture
+              ? L.textureMeta(info.words, info.paragraphs)
+              : isMaterial
               ? L.materialMeta(info.words, info.paragraphs)
               : isSolid
               ? L.solidMeta(info.words, info.paragraphs)

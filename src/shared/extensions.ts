@@ -98,3 +98,16 @@ export const SOLIDCRAFT_EXTENSIONS = [
   "3mf",
 ] as const;
 export const MATERIALCRAFT_EXTENSIONS = ["mcmat", "mcraft", "sbs", "sbsar"] as const;
+export const TEXTURECRAFT_EXTENSIONS = [
+  "tcraft",
+  "spp",
+  "glb",
+  "gltf",
+  "obj",
+  "fbx",
+  "dae",
+  "ply",
+  "abc",
+  "usd",
+  "usdz",
+] as const;
