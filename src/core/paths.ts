@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
 import {
   DECKCRAFT_EXTENSIONS,
+  FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
@@ -12,6 +13,7 @@ import {
 
 export {
   DECKCRAFT_EXTENSIONS,
+  FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
@@ -25,6 +27,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...DECKCRAFT_EXTENSIONS,
   ...SOUNDCRAFT_EXTENSIONS,
   ...PHOTOCRAFT_EXTENSIONS,
+  ...FILMCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -332,5 +335,39 @@ export function discoverPhotoCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["photocraft.exe", "photocraft"]
         : ["photocraft"],
+  });
+}
+
+export function discoverFilmCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\FilmCraft\\filmcraft-cli.exe",
+            "C:\\Program Files (x86)\\FilmCraft\\filmcraft-cli.exe",
+          ]
+        : ["/Applications/FilmCraft.app/Contents/MacOS/filmcraft-cli", "/usr/local/bin/filmcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["filmcraft-cli.exe", "filmcraft-cli"]
+        : ["filmcraft-cli"],
+  });
+}
+
+export function discoverFilmCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\FilmCraft\\filmcraft.exe",
+            "C:\\Program Files (x86)\\FilmCraft\\filmcraft.exe",
+          ]
+        : ["/Applications/FilmCraft.app/Contents/MacOS/filmcraft", "/usr/local/bin/filmcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["filmcraft.exe", "filmcraft"]
+        : ["filmcraft"],
   });
 }

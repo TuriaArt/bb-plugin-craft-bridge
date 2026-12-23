@@ -28,3 +28,15 @@ export const PHOTOCRAFT_EXTENSIONS = [
   "pcraft",
   "exr",
 ] as const;
+export const FILMCRAFT_EXTENSIONS = [
+  "mp4",
+  "mov",
+  "mkv",
+  "webm",
+  "avi",
+  "mxf",
+  "m4v",
+  "ts",
+  "mts",
+  "fcproj",
+] as const;

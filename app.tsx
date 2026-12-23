@@ -1,6 +1,7 @@
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 import {
   DECKCRAFT_EXTENSIONS,
+  FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
@@ -49,6 +50,13 @@ export default definePluginApp((app) => {
     id: "photocraft",
     title: "Craft Bridge — PhotoCraft",
     extensions: [...PHOTOCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "filmcraft",
+    title: "Craft Bridge — FilmCraft",
+    extensions: [...FILMCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

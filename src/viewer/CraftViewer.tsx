@@ -110,6 +110,12 @@ const L = IS_RU
       loadingPhoto: "Открываю изображение через PhotoCraft...",
       imageTab: "Просмотр",
       infoTab: "Слои / Инфо",
+      openVideoApp: "Открыть в FilmCraft",
+      loadingVideo: "Загружаю видео через FilmCraft...",
+      videoTab: "Видео",
+      videoTooLarge: "Файл больше 25 МБ — встроенный плеер пропущен. Нажмите «Открыть в FilmCraft».",
+      videoProjectHint: "Это проект FilmCraft (.fcproj). Нажмите «Открыть в FilmCraft» для работы.",
+      videoCodecHint: "Контейнер не поддерживается встроенным плеером браузера. Нажмите «Открыть в FilmCraft».",
     }
   : {
       pages: "Pages",
@@ -213,6 +219,12 @@ const L = IS_RU
       loadingPhoto: "Loading image with PhotoCraft...",
       imageTab: "Preview",
       infoTab: "Layers / Info",
+      openVideoApp: "Open in FilmCraft",
+      loadingVideo: "Loading video with FilmCraft...",
+      videoTab: "Video",
+      videoTooLarge: "File exceeds 25 MB — inline player skipped. Click Open in FilmCraft.",
+      videoProjectHint: "This is a FilmCraft project (.fcproj). Click Open in FilmCraft to edit.",
+      videoCodecHint: "Container is not supported by the inline browser player. Click Open in FilmCraft.",
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -220,7 +232,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -311,6 +323,22 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     isSession: boolean;
   } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [videoData, setVideoData] = useState<{
+    container: string;
+    codec: string;
+    width: number;
+    height: number;
+    fps: number;
+    seconds: number;
+    hasAudio: boolean;
+    audioSummary: string;
+    mimeType: string;
+    base64?: string;
+    canPlayInline: boolean;
+    tooLarge: boolean;
+    isProject: boolean;
+  } | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const collectIdRef = useRef(1);
   const lastMtimeRef = useRef<number | null>(null);
@@ -329,28 +357,35 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isPhoto =
     info?.adapterId === "photocraft" ||
     /\.(png|jpg|jpeg|webp|gif|bmp|tif|tiff|psd|pcraft|exr)$/i.test(path);
-  const openAppLabel = isPhoto
-    ? L.openPhotoApp
-    : isAudio
-      ? L.openAudioApp
-      : isDeck
-        ? L.openDeckApp
-        : isGrid
-          ? L.openGridApp
-          : isPdf
-            ? L.openPdfApp
-            : L.openApp;
-  const loadingLabel = isPhoto
-    ? L.loadingPhoto
-    : isAudio
-      ? L.loadingAudio
-      : isDeck
-        ? L.loadingDeck
-        : isGrid
-          ? L.loadingGrid
-          : isPdf
-            ? L.loadingPdf
-            : L.loading;
+  const isVideo =
+    info?.adapterId === "filmcraft" ||
+    /\.(mp4|mov|mkv|webm|avi|mxf|m4v|ts|mts|fcproj)$/i.test(path);
+  const openAppLabel = isVideo
+    ? L.openVideoApp
+    : isPhoto
+      ? L.openPhotoApp
+      : isAudio
+        ? L.openAudioApp
+        : isDeck
+          ? L.openDeckApp
+          : isGrid
+            ? L.openGridApp
+            : isPdf
+              ? L.openPdfApp
+              : L.openApp;
+  const loadingLabel = isVideo
+    ? L.loadingVideo
+    : isPhoto
+      ? L.loadingPhoto
+      : isAudio
+        ? L.loadingAudio
+        : isDeck
+          ? L.loadingDeck
+          : isGrid
+            ? L.loadingGrid
+            : isPdf
+              ? L.loadingPdf
+              : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -470,6 +505,41 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     }
   }, [path, rpc, sourcePayload]);
 
+  const loadVideo = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await rpc.call("craft_video", {
+        path,
+        ...(sourcePayload ? { source: sourcePayload } : {}),
+      });
+      if (!res.ok) {
+        setError(res.error ?? "Failed to load video.");
+        return;
+      }
+      setVideoData({
+        container: res.container ?? "Video",
+        codec: res.codec ?? "",
+        width: res.width ?? 0,
+        height: res.height ?? 0,
+        fps: res.fps ?? 0,
+        seconds: res.seconds ?? 0,
+        hasAudio: res.hasAudio === true,
+        audioSummary: res.audioSummary ?? "",
+        mimeType: res.mimeType ?? "video/mp4",
+        base64: res.base64,
+        canPlayInline: res.canPlayInline === true,
+        tooLarge: res.tooLarge === true,
+        isProject: res.isProject === true,
+      });
+      if (typeof res.mtimeMs === "number") lastMtimeRef.current = res.mtimeMs;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [path, rpc, sourcePayload]);
+
   const loadText = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -500,6 +570,8 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       const clampedPage = Math.min(page, Math.max(1, latest.pages));
       if (tab === "text") {
         await loadText();
+      } else if (isVideo) {
+        await loadVideo();
       } else if (isAudio) {
         await loadAudio();
       } else if (isGrid) {
@@ -511,7 +583,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       setError(err instanceof Error ? err.message : String(err));
       setLoading(false);
     }
-  }, [isAudio, isGrid, loadAudio, loadInfo, loadPage, loadSheet, loadText, markup, page, scale, selectedSheet, showFormulas, tab]);
+  }, [isAudio, isGrid, isVideo, loadAudio, loadInfo, loadPage, loadSheet, loadText, loadVideo, markup, page, scale, selectedSheet, showFormulas, tab]);
 
   // Initial load on path change
   useEffect(() => {
@@ -520,6 +592,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     setImageBase64(null);
     setSheetData(null);
     setAudioData(null);
+    setVideoData(null);
     setSelectedSheet(undefined);
     setShowFormulas(false);
     setTextContent("");
@@ -533,6 +606,11 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       try {
         const latest = await loadInfo();
         if (
+          latest.adapterId === "filmcraft" ||
+          /\.(mp4|mov|mkv|webm|avi|mxf|m4v|ts|mts|fcproj)$/i.test(path)
+        ) {
+          await loadVideo();
+        } else if (
           latest.adapterId === "soundcraft" ||
           /\.(wav|mp3|flac|m4a|ogg|opus|aac|aiff|scraft)$/i.test(path)
         ) {
@@ -554,7 +632,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   useEffect(() => {
     if (!info) return;
     if (tab === "pages") {
-      if (isAudio) {
+      if (isVideo) {
+        void loadVideo();
+      } else if (isAudio) {
         void loadAudio();
       } else if (isGrid) {
         void loadSheet(selectedSheet, showFormulas);
@@ -849,20 +929,22 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isPhoto
-              ? L.imageTab
-              : isAudio
-                ? L.audioTab
-                : isDeck
-                  ? L.slidesTab
-                  : isGrid
-                    ? L.tableTab
-                    : L.pages}
+            {isVideo
+              ? L.videoTab
+              : isPhoto
+                ? L.imageTab
+                : isAudio
+                  ? L.audioTab
+                  : isDeck
+                    ? L.slidesTab
+                    : isGrid
+                      ? L.tableTab
+                      : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
             {isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && !isPhoto && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -881,7 +963,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
           </button>
         )}
 
-        {tab === "pages" && !isGrid && !isAudio && (
+        {tab === "pages" && !isGrid && !isAudio && !isVideo && (
           <>
             <button
               type="button"
@@ -993,19 +1075,23 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isPhoto
-              ? `${info.words} × ${info.paragraphs} px`
-              : isAudio
-                ? audioData
-                  ? `${audioData.format}${audioData.seconds > 0 ? ` · ${Math.floor(audioData.seconds / 60)}:${String(Math.floor(audioData.seconds % 60)).padStart(2, "0")}` : ""}${audioData.sampleRate > 0 ? ` · ${(audioData.sampleRate / 1000).toFixed(1)} kHz` : ""}${audioData.channels > 0 ? ` · ${audioData.channels} ch` : ""}`
-                  : ""
-                : isDeck
-                  ? L.slidesCount(info.pages)
-                  : isGrid
-                    ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
-                    : isPdf
-                      ? L.pagesCount(info.pages)
-                      : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
+            {isVideo
+              ? videoData
+                ? `${videoData.container}${videoData.width > 0 && videoData.height > 0 ? ` · ${videoData.width}×${videoData.height}` : ""}${videoData.fps > 0 ? ` · ${videoData.fps} fps` : ""}${videoData.seconds > 0 ? ` · ${Math.floor(videoData.seconds / 60)}:${String(Math.floor(videoData.seconds % 60)).padStart(2, "0")}` : ""}`
+                : ""
+              : isPhoto
+                ? `${info.words} × ${info.paragraphs} px`
+                : isAudio
+                  ? audioData
+                    ? `${audioData.format}${audioData.seconds > 0 ? ` · ${Math.floor(audioData.seconds / 60)}:${String(Math.floor(audioData.seconds % 60)).padStart(2, "0")}` : ""}${audioData.sampleRate > 0 ? ` · ${(audioData.sampleRate / 1000).toFixed(1)} kHz` : ""}${audioData.channels > 0 ? ` · ${audioData.channels} ch` : ""}`
+                    : ""
+                  : isDeck
+                    ? L.slidesCount(info.pages)
+                    : isGrid
+                      ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
+                      : isPdf
+                        ? L.pagesCount(info.pages)
+                        : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
             {info.readOnly ? ` · ${L.readOnly}` : ""}
           </span>
         )}
@@ -1035,6 +1121,65 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
 
       {/* Main viewport */}
       <div style={{ flex: 1, overflow: "auto", padding: 12 }}>
+        {tab === "pages" && isVideo && (
+          <div
+            style={{
+              maxWidth: 720,
+              margin: "16px auto",
+              padding: 18,
+              borderRadius: 10,
+              border: "1px solid var(--border, rgba(128,128,128,0.25))",
+              background: "var(--card, rgba(128,128,128,0.06))",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <div style={{ fontWeight: 600, fontSize: 15 }}>{displayName}</div>
+            {loading && !videoData ? (
+              <div style={{ opacity: 0.7 }}>{loadingLabel}</div>
+            ) : videoData?.isProject ? (
+              <div style={{ fontSize: 12, opacity: 0.85 }}>{L.videoProjectHint}</div>
+            ) : videoData?.tooLarge ? (
+              <div style={{ fontSize: 12, opacity: 0.85 }}>{L.videoTooLarge}</div>
+            ) : !videoData?.canPlayInline ? (
+              <div style={{ fontSize: 12, opacity: 0.85 }}>{L.videoCodecHint}</div>
+            ) : videoData?.base64 ? (
+              <>
+                <video
+                  ref={videoRef}
+                  controls
+                  style={{ width: "100%", maxHeight: "65vh", borderRadius: 6, background: "#000" }}
+                  src={`data:${videoData.mimeType};base64,${videoData.base64}`}
+                />
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                  <button
+                    type="button"
+                    style={btnStyle(false)}
+                    onClick={() => {
+                      const sec = videoRef.current?.currentTime ?? 0;
+                      const m = Math.floor(sec / 60);
+                      const s = Math.floor(sec % 60);
+                      const tc = `${m}:${String(s).padStart(2, "0")}`;
+                      setNote((prev) => (prev ? `${prev} [${tc}] ` : `[${tc}] `));
+                      showNotice(L.timecodeAdded(tc));
+                    }}
+                  >
+                    {L.insertTimecode}
+                  </button>
+                  <span style={{ fontSize: 11, opacity: 0.7 }}>
+                    {videoData.container}
+                    {videoData.codec ? ` · ${videoData.codec}` : ""}
+                    {videoData.width > 0 && videoData.height > 0 ? ` · ${videoData.width}×${videoData.height}` : ""}
+                    {videoData.fps > 0 ? ` · ${videoData.fps} fps` : ""}
+                    {videoData.hasAudio && videoData.audioSummary ? ` · ${videoData.audioSummary}` : ""}
+                  </span>
+                </div>
+              </>
+            ) : null}
+          </div>
+        )}
+
         {tab === "pages" && isAudio && (
           <div
             style={{
@@ -1176,7 +1321,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
           </div>
         )}
 
-        {tab === "pages" && !isGrid && !isAudio && (
+        {tab === "pages" && !isGrid && !isAudio && !isVideo && (
           <div style={{ display: "flex", justifyContent: "center", minHeight: "100%" }}>
             {loading && !imageBase64 ? (
               <div style={{ padding: 32, opacity: 0.7 }}>{loadingLabel}</div>

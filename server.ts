@@ -18,7 +18,7 @@ const fileSourceSchema = z
   .strict();
 
 const adapterStatusSchema = z.object({
-  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft"]),
+  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft"]),
   label: z.string(),
   extensions: z.array(z.string()),
   cliPath: z.string().nullable(),
@@ -30,7 +30,7 @@ const adapterStatusSchema = z.object({
 const documentInfoSchema = z.object({
   path: z.string(),
   name: z.string(),
-  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft"]),
+  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft"]),
   pages: z.number(),
   words: z.number(),
   paragraphs: z.number(),
@@ -212,6 +212,30 @@ export const rpcContract = defineRpcContract({
       error: z.string().optional(),
     }),
   },
+  craft_video: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      container: z.string().optional(),
+      codec: z.string().optional(),
+      width: z.number().optional(),
+      height: z.number().optional(),
+      fps: z.number().optional(),
+      seconds: z.number().optional(),
+      hasAudio: z.boolean().optional(),
+      audioSummary: z.string().optional(),
+      mimeType: z.string().optional(),
+      base64: z.string().optional(),
+      canPlayInline: z.boolean().optional(),
+      tooLarge: z.boolean().optional(),
+      isProject: z.boolean().optional(),
+      mtimeMs: z.number().optional(),
+      error: z.string().optional(),
+    }),
+  },
 });
 
 function errorMessage(err: unknown): string {
@@ -231,6 +255,8 @@ export default async function plugin(bb: BbPluginApi) {
   let soundcraftAppOverride: string | undefined;
   let photocraftCliOverride: string | undefined;
   let photocraftAppOverride: string | undefined;
+  let filmcraftCliOverride: string | undefined;
+  let filmcraftAppOverride: string | undefined;
 
   const registry = createDefaultRegistry(
     {
@@ -256,6 +282,10 @@ export default async function plugin(bb: BbPluginApi) {
     {
       getCliPath: () => photocraftCliOverride,
       getAppPath: () => photocraftAppOverride,
+    },
+    {
+      getCliPath: () => filmcraftCliOverride,
+      getAppPath: () => filmcraftAppOverride,
     },
   );
 
@@ -347,6 +377,18 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to photocraft.exe if not installed in C:\\Program Files\\PhotoCraft\\",
         default: "",
       },
+      filmcraftCliPath: {
+        type: "string",
+        label: "FilmCraft CLI path (optional)",
+        description: "Full path to filmcraft-cli.exe if not installed in C:\\Program Files\\FilmCraft\\",
+        default: "",
+      },
+      filmcraftAppPath: {
+        type: "string",
+        label: "FilmCraft app path (optional)",
+        description: "Full path to filmcraft.exe if not installed in C:\\Program Files\\FilmCraft\\",
+        default: "",
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
@@ -361,6 +403,8 @@ export default async function plugin(bb: BbPluginApi) {
       soundcraftAppPath: string;
       photocraftCliPath: string;
       photocraftAppPath: string;
+      filmcraftCliPath: string;
+      filmcraftAppPath: string;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
@@ -374,6 +418,8 @@ export default async function plugin(bb: BbPluginApi) {
       soundcraftAppOverride = values.soundcraftAppPath.trim() || undefined;
       photocraftCliOverride = values.photocraftCliPath.trim() || undefined;
       photocraftAppOverride = values.photocraftAppPath.trim() || undefined;
+      filmcraftCliOverride = values.filmcraftCliPath.trim() || undefined;
+      filmcraftAppOverride = values.filmcraftAppPath.trim() || undefined;
     };
     applySettings(await settings.get());
     settings.onChange((next) => applySettings(next));
@@ -381,7 +427,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft + SoundCraft + PhotoCraft ready)");
+  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft + SoundCraft + PhotoCraft + FilmCraft ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({
@@ -519,6 +565,19 @@ export default async function plugin(bb: BbPluginApi) {
           throw new Error(`Audio preview is not supported by ${adapter.label}.`);
         }
         const data = await adapter.getAudioData(cleanPath);
+        return { ok: true, ...data };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_video: async ({ path, source }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        if (!adapter.getVideoData) {
+          throw new Error(`Video preview is not supported by ${adapter.label}.`);
+        }
+        const data = await adapter.getVideoData(cleanPath);
         return { ok: true, ...data };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };

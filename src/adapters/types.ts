@@ -4,7 +4,8 @@ export type CraftAdapterId =
   | "gridcraft"
   | "deckcraft"
   | "soundcraft"
-  | "photocraft";
+  | "photocraft"
+  | "filmcraft";
 
 export interface AdapterStatus {
   id: CraftAdapterId;
@@ -125,6 +126,23 @@ export interface AudioInfoResponse {
   mtimeMs: number;
 }
 
+export interface VideoInfoResponse {
+  container: string;
+  codec: string;
+  width: number;
+  height: number;
+  fps: number;
+  seconds: number;
+  hasAudio: boolean;
+  audioSummary: string;
+  mimeType: string;
+  base64?: string;
+  canPlayInline: boolean;
+  tooLarge: boolean;
+  isProject: boolean;
+  mtimeMs: number;
+}
+
 export interface CraftAdapter {
   readonly id: CraftAdapterId;
   readonly label: string;
@@ -138,5 +156,6 @@ export interface CraftAdapter {
   applyPageEdit?(req: PageEditRequest): Promise<PageEditResponse>;
   getSheetData?(req: SheetDataRequest): Promise<SheetDataResponse>;
   getAudioData?(filePath: string): Promise<AudioInfoResponse>;
+  getVideoData?(filePath: string): Promise<VideoInfoResponse>;
   openExternal(filePath: string): Promise<{ ok: boolean; appPath: string }>;
 }

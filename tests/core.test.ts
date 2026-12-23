@@ -12,6 +12,12 @@ import { countLiteralOccurrences } from "../src/adapters/wordcraft.ts";
 import { buildPdfEditArgs, parsePdfCraftInfo } from "../src/adapters/pdfcraft.ts";
 import { formatDeckOutline, parseDeckCraftInfo } from "../src/adapters/deckcraft.ts";
 import { formatPhotoCraftSummary, parsePhotoCraftInfo } from "../src/adapters/photocraft.ts";
+import {
+  formatFilmCraftSummary,
+  isInlinePlayableVideoExt,
+  parseFilmCraftProbe,
+  videoMimeForExtension,
+} from "../src/adapters/filmcraft.ts";
 import { audioMimeForExtension, formatDuration, parseSoundCraftInfo } from "../src/adapters/soundcraft.ts";
 import { parseCsvRows, parseGridCraftInfo } from "../src/adapters/gridcraft.ts";
 import { createDefaultRegistry } from "../src/adapters/registry.ts";
@@ -217,7 +223,33 @@ describe("registry", () => {
       const photoAdapter = registry.getAdapterForPath(`C:\\img\\pic.${ext}`);
       assert.equal(photoAdapter?.id, "photocraft");
     }
+    for (const ext of ["mp4", "mov", "mkv", "webm", "avi", "mxf", "m4v", "ts", "mts", "fcproj"]) {
+      const videoAdapter = registry.getAdapterForPath(`C:\\video\\clip.${ext}`);
+      assert.equal(videoAdapter?.id, "filmcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("filmcraft helpers", () => {
+  it("parses filmcraft-cli probe JSON and formats summary & MIME types", () => {
+    const info = parseFilmCraftProbe(
+      '{"container":"MPEG-4","duration":508032000000,"video":{"codec":"H.264 (High)","width":320,"height":180,"frame_rate":{"num":24,"den":1}},"audio_streams":[{"codec":"AAC","sample_rate":44100,"channels":1}]}',
+    );
+    assert.equal(info.container, "MPEG-4");
+    assert.equal(info.width, 320);
+    assert.equal(info.height, 180);
+    assert.equal(info.fps, 24);
+    assert.equal(info.seconds, 2);
+    assert.equal(info.hasAudio, true);
+    const summary = formatFilmCraftSummary(info);
+    assert.ok(summary.includes("320 × 180 px"));
+    assert.ok(summary.includes("24 fps"));
+    assert.ok(summary.includes("AAC"));
+    assert.equal(videoMimeForExtension("mp4"), "video/mp4");
+    assert.equal(videoMimeForExtension("webm"), "video/webm");
+    assert.equal(isInlinePlayableVideoExt("mp4"), true);
+    assert.equal(isInlinePlayableVideoExt("mxf"), false);
   });
 });
 
