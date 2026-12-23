@@ -1,0 +1,284 @@
+// bb-plugin-craft-bridge — Local-first bridge between BB and installed Craft desktop apps.
+// v0.1.0 ships with WordCraft (.docx, .doc, .odt, .rtf); PdfCraft & GridCraft fit the same adapter contract.
+
+import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { z } from "zod";
+import { createDefaultRegistry } from "./src/adapters/registry.ts";
+import { locateDocument, type LocateSdk, type OpenerSource } from "./src/core/locate.ts";
+import { validateDocumentPath } from "./src/core/paths.ts";
+
+const fileSourceSchema = z
+  .object({
+    kind: z.enum(["host", "thread-storage", "workspace"]),
+    threadId: z.string().max(256).nullable(),
+    environmentId: z.string().max(256).nullable(),
+    projectId: z.string().max(256).nullable(),
+    hostId: z.string().max(256).nullable().optional(),
+  })
+  .strict();
+
+const adapterStatusSchema = z.object({
+  id: z.enum(["wordcraft", "pdfcraft", "gridcraft"]),
+  label: z.string(),
+  extensions: z.array(z.string()),
+  cliPath: z.string().nullable(),
+  appPath: z.string().nullable(),
+  available: z.boolean(),
+  canOpenExternal: z.boolean(),
+});
+
+const documentInfoSchema = z.object({
+  path: z.string(),
+  name: z.string(),
+  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft"]),
+  pages: z.number(),
+  words: z.number(),
+  paragraphs: z.number(),
+  size: z.number(),
+  mtimeMs: z.number(),
+  readOnly: z.boolean(),
+});
+
+export const rpcContract = defineRpcContract({
+  craft_status: {
+    input: z.null(),
+    output: z.object({
+      adapters: z.array(adapterStatusSchema),
+    }),
+  },
+  craft_info: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      info: documentInfoSchema.optional(),
+      error: z.string().optional(),
+    }),
+  },
+  craft_render: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+      page: z.number().int().min(1).default(1),
+      scale: z.number().min(0.5).max(3).default(1.5),
+      markup: z.boolean().default(false),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      page: z.number().optional(),
+      totalPages: z.number().optional(),
+      mimeType: z.literal("image/png").optional(),
+      base64: z.string().optional(),
+      mtimeMs: z.number().optional(),
+      cached: z.boolean().optional(),
+      markup: z.boolean().optional(),
+      error: z.string().optional(),
+    }),
+  },
+  craft_text: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      text: z.string().optional(),
+      mtimeMs: z.number().optional(),
+      error: z.string().optional(),
+    }),
+  },
+  craft_find: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+      find: z.string().min(1),
+      matchCase: z.boolean().optional(),
+      wholeWord: z.boolean().optional(),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      matches: z.number().optional(),
+      error: z.string().optional(),
+    }),
+  },
+  craft_edit: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+      find: z.string().min(1),
+      replace: z.string(),
+      matchCase: z.boolean().optional(),
+      wholeWord: z.boolean().optional(),
+      occurrence: z.number().int().min(1).max(10_000).optional(),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      replacements: z.number().optional(),
+      message: z.string().optional(),
+      info: documentInfoSchema.optional(),
+      error: z.string().optional(),
+    }),
+  },
+  craft_open: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      appPath: z.string().optional(),
+      error: z.string().optional(),
+    }),
+  },
+});
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+export default async function plugin(bb: BbPluginApi) {
+  let cliPathOverride: string | undefined;
+  let appPathOverride: string | undefined;
+
+  const registry = createDefaultRegistry({
+    getCliPath: () => cliPathOverride,
+    getAppPath: () => appPathOverride,
+  });
+
+  const allowedExtensions = new Set(registry.getAllExtensions());
+
+  const resolveAdapter = async (rawPath: string, source?: OpenerSource) => {
+    const sdk = bb.sdk as unknown as LocateSdk;
+    const located = await locateDocument(sdk, source, rawPath);
+    const cleanPath = validateDocumentPath(located.absPath, allowedExtensions);
+    const adapter = registry.getAdapterForPath(cleanPath);
+    if (!adapter) {
+      throw new Error(`No Craft adapter registered for: ${cleanPath}`);
+    }
+    return { cleanPath, adapter };
+  };
+
+  // Optional user settings for non-standard install locations
+  try {
+    const settings = bb.settings.define({
+      wordcraftCliPath: {
+        type: "string",
+        label: "WordCraft CLI path (optional)",
+        description: "Full path to wordcraft-cli.exe if not installed in C:\\Program Files\\WordCraft\\",
+        default: "",
+      },
+      wordcraftAppPath: {
+        type: "string",
+        label: "WordCraft app path (optional)",
+        description: "Full path to wordcraft.exe if not installed in C:\\Program Files\\WordCraft\\",
+        default: "",
+      },
+    });
+    const applySettings = (values: {
+      wordcraftCliPath: string;
+      wordcraftAppPath: string;
+    }) => {
+      cliPathOverride = values.wordcraftCliPath.trim() || undefined;
+      appPathOverride = values.wordcraftAppPath.trim() || undefined;
+    };
+    applySettings(await settings.get());
+    settings.onChange((next) => applySettings(next));
+  } catch (err) {
+    bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
+  }
+
+  bb.log.info("Craft Bridge loaded (WordCraft adapter ready)");
+
+  bb.rpc.register(rpcContract, {
+    craft_status: async () => ({
+      adapters: registry.getStatuses().map((s) => ({
+        ...s,
+        extensions: [...s.extensions],
+      })),
+    }),
+
+    craft_info: async ({ path, source }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        const info = await adapter.getInfo(cleanPath);
+        return { ok: true, info };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_render: async ({ path, source, page, scale, markup }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        const rendered = await adapter.renderPage({
+          path: cleanPath,
+          page,
+          scale,
+          markup,
+        });
+        return { ok: true, ...rendered };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_text: async ({ path, source }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        const result = await adapter.getText(cleanPath);
+        return { ok: true, ...result };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_find: async ({ path, source, find, matchCase, wholeWord }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        const result = await adapter.findMatches({
+          path: cleanPath,
+          find,
+          matchCase,
+          wholeWord,
+        });
+        return { ok: true, matches: result.matches };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_edit: async ({ path, source, find, replace, matchCase, wholeWord, occurrence }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        const result = await adapter.applyTextEdit({
+          path: cleanPath,
+          find,
+          replace,
+          matchCase,
+          wholeWord,
+          occurrence,
+        });
+        return {
+          ok: result.ok,
+          replacements: result.replacements,
+          message: result.message,
+          info: result.info,
+        };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_open: async ({ path, source }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        const result = await adapter.openExternal(cleanPath);
+        return { ok: result.ok, appPath: result.appPath };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+  });
+}

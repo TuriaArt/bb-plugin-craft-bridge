@@ -1,0 +1,199 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  buildAtomicTempPath,
+  discoverBinary,
+  getExtension,
+  validateDocumentPath,
+} from "../src/core/paths.ts";
+import { RenderCache } from "../src/core/render-cache.ts";
+import { locateDocument, type LocateSdk } from "../src/core/locate.ts";
+import { countLiteralOccurrences } from "../src/adapters/wordcraft.ts";
+import { createDefaultRegistry } from "../src/adapters/registry.ts";
+
+describe("paths", () => {
+  it("extracts lowercase extensions without dot", () => {
+    assert.equal(getExtension("C:\\docs\\Report.DOCX"), "docx");
+    assert.equal(getExtension("/tmp/file.odt"), "odt");
+    assert.equal(getExtension("README"), "");
+  });
+
+  it("validates allowed document paths and rejects unsupported ones", () => {
+    const valid = validateDocumentPath("C:\\docs\\test.docx");
+    assert.ok(valid.toLowerCase().endsWith("test.docx"));
+
+    assert.throws(() => validateDocumentPath(""));
+    assert.throws(() => validateDocumentPath("C:\\docs\\bad.exe"));
+    assert.throws(() => validateDocumentPath("C:\\docs\\a\0b.docx"));
+  });
+
+  it("builds sibling atomic temp paths with matching extension", () => {
+    const tmp = buildAtomicTempPath("C:\\docs\\report.docx");
+    assert.ok(tmp.startsWith("C:\\docs\\"));
+    assert.ok(tmp.includes(".crafttmp.docx"));
+    assert.notEqual(tmp, "C:\\docs\\report.docx");
+  });
+
+  it("discovers binary from configured path, defaults, and PATH", () => {
+    const foundConfigured = discoverBinary({
+      configuredPath: "/custom/wordcraft-cli",
+      defaultCandidates: ["/default/wordcraft-cli"],
+      pathNames: ["wordcraft-cli"],
+      fileExists: (p) => p === "/custom/wordcraft-cli",
+      envPath: "",
+    });
+    assert.equal(foundConfigured, "/custom/wordcraft-cli");
+
+    const foundMissingConfigured = discoverBinary({
+      configuredPath: "/missing/wordcraft-cli",
+      defaultCandidates: ["/default/wordcraft-cli"],
+      pathNames: ["wordcraft-cli"],
+      fileExists: (p) => p === "/default/wordcraft-cli",
+      envPath: "",
+    });
+    assert.equal(foundMissingConfigured, null);
+
+    const foundDefault = discoverBinary({
+      defaultCandidates: ["/default/wordcraft-cli"],
+      pathNames: ["wordcraft-cli"],
+      fileExists: (p) => p === "/default/wordcraft-cli",
+      envPath: "",
+    });
+    assert.equal(foundDefault, "/default/wordcraft-cli");
+  });
+});
+
+describe("locateDocument", () => {
+  const sdk: LocateSdk = {
+    environments: {
+      get: async ({ environmentId }) => ({
+        hostId: environmentId === "env-remote" ? "host-remote" : "host-primary",
+        path: "C:\\work\\repo",
+      }),
+    },
+    threads: {
+      get: async () => ({ environmentId: "env-1" }),
+      storageLocation: async () => ({
+        hostId: "host-primary",
+        storageRootPath: "C:\\storage\\thread",
+      }),
+    },
+    projects: {
+      get: async () => ({
+        sources: [{ hostId: "host-primary", path: "C:\\work\\project", isDefault: true }],
+      }),
+    },
+    system: { config: async () => ({ primaryHostId: "host-primary" }) },
+    hosts: {
+      pathsExist: async ({ paths }) => ({
+        existence: Object.fromEntries(paths.map((p) => [p, false])),
+      }),
+    },
+  };
+
+  it("resolves workspace-relative paths against the environment root", async () => {
+    const res = await locateDocument(
+      sdk,
+      { kind: "workspace", threadId: "t1", environmentId: "env-1", projectId: null },
+      "docs/report.docx",
+    );
+    assert.equal(res.absPath, "C:\\work\\repo\\docs\\report.docx");
+    assert.equal(res.hostId, "host-primary");
+  });
+
+  it("resolves thread-storage paths and refuses lexical escape", async () => {
+    const res = await locateDocument(
+      sdk,
+      { kind: "thread-storage", threadId: "t1", environmentId: null, projectId: null },
+      "report.docx",
+    );
+    assert.equal(res.absPath, "C:\\storage\\thread\\report.docx");
+
+    await assert.rejects(() =>
+      locateDocument(
+        sdk,
+        { kind: "thread-storage", threadId: "t1", environmentId: null, projectId: null },
+        "..\\outside.docx",
+      ),
+    );
+  });
+
+  it("keeps host paths absolute and rejects relative ones", async () => {
+    const res = await locateDocument(
+      sdk,
+      { kind: "host", threadId: null, environmentId: null, projectId: null, hostId: "host-primary" },
+      "C:\\docs\\a.docx",
+    );
+    assert.equal(res.absPath, "C:\\docs\\a.docx");
+
+    await assert.rejects(() =>
+      locateDocument(
+        sdk,
+        { kind: "host", threadId: null, environmentId: null, projectId: null },
+        "docs/report.docx",
+      ),
+    );
+    await assert.rejects(() => locateDocument(sdk, undefined, "docs/report.docx"));
+  });
+
+  it("rejects files that belong to a different host", async () => {
+    await assert.rejects(() =>
+      locateDocument(
+        sdk,
+        { kind: "workspace", threadId: null, environmentId: "env-remote", projectId: null },
+        "report.docx",
+      ),
+    );
+    await assert.rejects(() =>
+      locateDocument(
+        sdk,
+        { kind: "host", threadId: null, environmentId: null, projectId: null, hostId: "host-remote" },
+        "C:\\docs\\a.docx",
+      ),
+    );
+  });
+});
+
+describe("RenderCache", () => {
+  it("evicts least recently used entry and invalidates by path", () => {
+    const cache = new RenderCache(2);
+    const k1 = { path: "a.docx", mtimeMs: 1, size: 10, page: 1, scale: 1, markup: false };
+    const k2 = { path: "b.docx", mtimeMs: 1, size: 10, page: 1, scale: 1, markup: false };
+    const k3 = { path: "c.docx", mtimeMs: 1, size: 10, page: 1, scale: 1, markup: false };
+
+    cache.set(k1, Buffer.from("1"));
+    cache.set(k2, Buffer.from("2"));
+    // Touch k1 so k2 becomes oldest
+    assert.equal(cache.get(k1)?.toString(), "1");
+    cache.set(k3, Buffer.from("3"));
+
+    assert.equal(cache.get(k2), undefined);
+    assert.equal(cache.get(k1)?.toString(), "1");
+    assert.equal(cache.get(k3)?.toString(), "3");
+
+    cache.invalidatePath("a.docx");
+    assert.equal(cache.get(k1), undefined);
+    assert.equal(cache.size, 1);
+  });
+});
+
+describe("countLiteralOccurrences", () => {
+  it("counts case-insensitive, case-sensitive, and whole-word Cyrillic/Latin matches", () => {
+    assert.equal(countLiteralOccurrences("Привет привет ПРИВЕТ", "привет", false, false), 3);
+    assert.equal(countLiteralOccurrences("Привет привет ПРИВЕТ", "привет", true, false), 1);
+    assert.equal(countLiteralOccurrences("акт, факты, акт.", "акт", false, true), 2);
+    assert.equal(countLiteralOccurrences("a.b aXb", "a.b", false, false), 1);
+    assert.equal(countLiteralOccurrences("abc", "", false, false), 0);
+  });
+});
+
+describe("registry", () => {
+  it("maps WordCraft extensions to the wordcraft adapter", () => {
+    const registry = createDefaultRegistry();
+    for (const ext of ["docx", "doc", "odt", "rtf"]) {
+      const adapter = registry.getAdapterForPath(`C:\\docs\\sample.${ext}`);
+      assert.equal(adapter?.id, "wordcraft");
+    }
+    assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});

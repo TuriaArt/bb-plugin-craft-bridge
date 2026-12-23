@@ -1,0 +1,145 @@
+import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
+import { WORDCRAFT_EXTENSIONS } from "../shared/extensions.ts";
+
+export { WORDCRAFT_EXTENSIONS };
+export const ALL_SUPPORTED_EXTENSIONS = new Set<string>(WORDCRAFT_EXTENSIONS);
+
+/**
+ * Returns lowercase extension without leading dot, or empty string if none.
+ */
+export function getExtension(filePath: string): string {
+  const ext = extname(filePath).toLowerCase();
+  return ext.startsWith(".") ? ext.slice(1) : ext;
+}
+
+/**
+ * Validates and normalizes a local document file path.
+ * Throws an explicit Error if the path is empty, contains NUL bytes,
+ * is not absolute, or uses an unsupported extension.
+ */
+export function validateDocumentPath(
+  rawPath: string,
+  allowedExtensions: ReadonlySet<string> = ALL_SUPPORTED_EXTENSIONS,
+): string {
+  const trimmed = rawPath.trim();
+  if (!trimmed) {
+    throw new Error("Document path is empty.");
+  }
+  if (trimmed.includes("\0")) {
+    throw new Error("Document path contains invalid characters.");
+  }
+  // Support file:// URLs passed by some hosts
+  let candidate = trimmed;
+  if (candidate.startsWith("file://")) {
+    try {
+      const url = new URL(candidate);
+      candidate = decodeURIComponent(url.pathname);
+      if (process.platform === "win32" && /^\/[a-zA-Z]:/.test(candidate)) {
+        candidate = candidate.slice(1);
+      }
+    } catch {
+      throw new Error(`Invalid file URL: ${rawPath}`);
+    }
+  }
+  const normalized = normalize(resolve(candidate));
+  if (!isAbsolute(normalized)) {
+    throw new Error(`Document path must be absolute: ${rawPath}`);
+  }
+  const ext = getExtension(normalized);
+  if (!allowedExtensions.has(ext)) {
+    throw new Error(
+      `Unsupported file extension ".${ext || "(none)"}" for Craft Bridge.`,
+    );
+  }
+  return normalized;
+}
+
+/**
+ * Builds a sibling temp path in the same directory so rename() is atomic.
+ */
+export function buildAtomicTempPath(targetPath: string): string {
+  const dir = dirname(targetPath);
+  const ext = extname(targetPath);
+  const base = basename(targetPath, ext);
+  return join(dir, `.${base}.${randomUUID().slice(0, 8)}.crafttmp${ext}`);
+}
+
+export interface BinaryDiscoveryOptions {
+  configuredPath?: string;
+  defaultCandidates: readonly string[];
+  pathNames: readonly string[];
+  fileExists?: (path: string) => boolean;
+  envPath?: string;
+}
+
+/**
+ * Finds an executable path by checking:
+ * 1. Explicit configured path (if set)
+ * 2. Standard platform install locations
+ * 3. PATH entries
+ */
+export function discoverBinary(options: BinaryDiscoveryOptions): string | null {
+  const fileExists = options.fileExists ?? existsSync;
+
+  const configured = options.configuredPath?.trim();
+  if (configured) {
+    return fileExists(configured) ? configured : null;
+  }
+
+  for (const candidate of options.defaultCandidates) {
+    if (candidate && fileExists(candidate)) {
+      return candidate;
+    }
+  }
+
+  const rawPath = options.envPath ?? process.env.PATH ?? "";
+  const sep = process.platform === "win32" ? ";" : ":";
+  for (const dir of rawPath.split(sep)) {
+    const cleanDir = dir.trim();
+    if (!cleanDir) continue;
+    for (const name of options.pathNames) {
+      const candidate = join(cleanDir, name);
+      if (fileExists(candidate)) {
+        return candidate;
+      }
+    }
+  }
+
+  return null;
+}
+
+export function discoverWordCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\WordCraft\\wordcraft-cli.exe",
+            "C:\\Program Files (x86)\\WordCraft\\wordcraft-cli.exe",
+          ]
+        : ["/Applications/WordCraft.app/Contents/MacOS/wordcraft-cli", "/usr/local/bin/wordcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["wordcraft-cli.exe", "wordcraft-cli"]
+        : ["wordcraft-cli"],
+  });
+}
+
+export function discoverWordCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\WordCraft\\wordcraft.exe",
+            "C:\\Program Files (x86)\\WordCraft\\wordcraft.exe",
+          ]
+        : ["/Applications/WordCraft.app/Contents/MacOS/wordcraft", "/usr/local/bin/wordcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["wordcraft.exe", "wordcraft"]
+        : ["wordcraft"],
+  });
+}

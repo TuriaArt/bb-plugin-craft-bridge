@@ -1,0 +1,77 @@
+export type CraftAdapterId = "wordcraft" | "pdfcraft" | "gridcraft";
+
+export interface AdapterStatus {
+  id: CraftAdapterId;
+  label: string;
+  extensions: readonly string[];
+  cliPath: string | null;
+  appPath: string | null;
+  available: boolean;
+  canOpenExternal: boolean;
+}
+
+export interface DocumentInfo {
+  path: string;
+  name: string;
+  adapterId: CraftAdapterId;
+  pages: number;
+  words: number;
+  paragraphs: number;
+  size: number;
+  mtimeMs: number;
+  readOnly: boolean;
+}
+
+export interface RenderRequest {
+  path: string;
+  page: number;
+  scale: number;
+  markup: boolean;
+}
+
+export interface RenderResponse {
+  page: number;
+  totalPages: number;
+  mimeType: "image/png";
+  base64: string;
+  mtimeMs: number;
+  cached: boolean;
+  markup: boolean;
+}
+
+export interface TextFindRequest {
+  path: string;
+  find: string;
+  matchCase?: boolean;
+  wholeWord?: boolean;
+}
+
+export interface TextEditRequest {
+  path: string;
+  find: string;
+  replace: string;
+  matchCase?: boolean;
+  wholeWord?: boolean;
+  /** 1-based occurrence to replace; omit to replace all matches. */
+  occurrence?: number;
+}
+
+export interface TextEditResponse {
+  ok: boolean;
+  replacements: number;
+  message: string;
+  info?: DocumentInfo;
+}
+
+export interface CraftAdapter {
+  readonly id: CraftAdapterId;
+  readonly label: string;
+  readonly extensions: readonly string[];
+  getStatus(): AdapterStatus;
+  getInfo(filePath: string): Promise<DocumentInfo>;
+  renderPage(req: RenderRequest): Promise<RenderResponse>;
+  getText(filePath: string): Promise<{ text: string; mtimeMs: number }>;
+  findMatches(req: TextFindRequest): Promise<{ matches: number }>;
+  applyTextEdit(req: TextEditRequest): Promise<TextEditResponse>;
+  openExternal(filePath: string): Promise<{ ok: boolean; appPath: string }>;
+}

@@ -1,0 +1,52 @@
+{
+  "name": "bb-plugin-craft-bridge",
+  "version": "0.1.0",
+  "license": "MIT",
+  "author": "TuriaArt",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TuriaArt/bb-plugin-craft-bridge.git"
+  },
+  "type": "module",
+  "keywords": [
+    "bb-plugin",
+    "wordcraft",
+    "craft",
+    "docx",
+    "document",
+    "viewer",
+    "file-opener",
+    "editor"
+  ],
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "Craft Bridge",
+    "description": "Preview, review, quote into chat, and quickly edit WordCraft documents (.docx, .doc, .odt, .rtf) right inside BB using local wordcraft-cli — with one-click Open in WordCraft and automatic refresh on save. Architected to support PdfCraft and GridCraft next.",
+    "branding": {
+      "icon": "FileText"
+    },
+    "server": "./server.ts",
+    "app": "./app.tsx"
+  },
+  "bbMarketplace": {
+    "category": "utilities"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/core.test.ts",
+    "build": "bb plugin build ."
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0"
+  }
+}
