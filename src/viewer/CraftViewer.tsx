@@ -106,6 +106,10 @@ const L = IS_RU
       audioSessionHint: "Это проект-сессия SoundCraft (.scraft). Нажмите «Открыть в SoundCraft» для работы.",
       insertTimecode: "⏱ Таймкод в заметку",
       timecodeAdded: (tc: string) => `Таймкод ${tc} добавлен в замечание`,
+      openPhotoApp: "Открыть в PhotoCraft",
+      loadingPhoto: "Открываю изображение через PhotoCraft...",
+      imageTab: "Просмотр",
+      infoTab: "Слои / Инфо",
     }
   : {
       pages: "Pages",
@@ -205,6 +209,10 @@ const L = IS_RU
       audioSessionHint: "This is a SoundCraft session (.scraft). Click Open in SoundCraft to edit.",
       insertTimecode: "⏱ Timecode to note",
       timecodeAdded: (tc: string) => `Added timecode ${tc} to note`,
+      openPhotoApp: "Open in PhotoCraft",
+      loadingPhoto: "Loading image with PhotoCraft...",
+      imageTab: "Preview",
+      infoTab: "Layers / Info",
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -212,7 +220,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -318,24 +326,31 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isAudio =
     info?.adapterId === "soundcraft" ||
     /\.(wav|mp3|flac|m4a|ogg|opus|aac|aiff|scraft)$/i.test(path);
-  const openAppLabel = isAudio
-    ? L.openAudioApp
-    : isDeck
-      ? L.openDeckApp
-      : isGrid
-        ? L.openGridApp
-        : isPdf
-          ? L.openPdfApp
-          : L.openApp;
-  const loadingLabel = isAudio
-    ? L.loadingAudio
-    : isDeck
-      ? L.loadingDeck
-      : isGrid
-        ? L.loadingGrid
-        : isPdf
-          ? L.loadingPdf
-          : L.loading;
+  const isPhoto =
+    info?.adapterId === "photocraft" ||
+    /\.(png|jpg|jpeg|webp|gif|bmp|tif|tiff|psd|pcraft|exr)$/i.test(path);
+  const openAppLabel = isPhoto
+    ? L.openPhotoApp
+    : isAudio
+      ? L.openAudioApp
+      : isDeck
+        ? L.openDeckApp
+        : isGrid
+          ? L.openGridApp
+          : isPdf
+            ? L.openPdfApp
+            : L.openApp;
+  const loadingLabel = isPhoto
+    ? L.loadingPhoto
+    : isAudio
+      ? L.loadingAudio
+      : isDeck
+        ? L.loadingDeck
+        : isGrid
+          ? L.loadingGrid
+          : isPdf
+            ? L.loadingPdf
+            : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -834,12 +849,20 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isAudio ? L.audioTab : isDeck ? L.slidesTab : isGrid ? L.tableTab : L.pages}
+            {isPhoto
+              ? L.imageTab
+              : isAudio
+                ? L.audioTab
+                : isDeck
+                  ? L.slidesTab
+                  : isGrid
+                    ? L.tableTab
+                    : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
-            {L.text}
+            {isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -930,7 +953,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && !isDeck && (
+            {!isPdf && !isDeck && !isPhoto && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -970,17 +993,19 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isAudio
-              ? audioData
-                ? `${audioData.format}${audioData.seconds > 0 ? ` · ${Math.floor(audioData.seconds / 60)}:${String(Math.floor(audioData.seconds % 60)).padStart(2, "0")}` : ""}${audioData.sampleRate > 0 ? ` · ${(audioData.sampleRate / 1000).toFixed(1)} kHz` : ""}${audioData.channels > 0 ? ` · ${audioData.channels} ch` : ""}`
-                : ""
-              : isDeck
-                ? L.slidesCount(info.pages)
-                : isGrid
-                  ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
-                  : isPdf
-                    ? L.pagesCount(info.pages)
-                    : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
+            {isPhoto
+              ? `${info.words} × ${info.paragraphs} px`
+              : isAudio
+                ? audioData
+                  ? `${audioData.format}${audioData.seconds > 0 ? ` · ${Math.floor(audioData.seconds / 60)}:${String(Math.floor(audioData.seconds % 60)).padStart(2, "0")}` : ""}${audioData.sampleRate > 0 ? ` · ${(audioData.sampleRate / 1000).toFixed(1)} kHz` : ""}${audioData.channels > 0 ? ` · ${audioData.channels} ch` : ""}`
+                  : ""
+                : isDeck
+                  ? L.slidesCount(info.pages)
+                  : isGrid
+                    ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
+                    : isPdf
+                      ? L.pagesCount(info.pages)
+                      : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
             {info.readOnly ? ` · ${L.readOnly}` : ""}
           </span>
         )}

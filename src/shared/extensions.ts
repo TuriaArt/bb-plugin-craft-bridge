@@ -15,3 +15,16 @@ export const SOUNDCRAFT_EXTENSIONS = [
   "aiff",
   "scraft",
 ] as const;
+export const PHOTOCRAFT_EXTENSIONS = [
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+  "gif",
+  "bmp",
+  "tif",
+  "tiff",
+  "psd",
+  "pcraft",
+  "exr",
+] as const;

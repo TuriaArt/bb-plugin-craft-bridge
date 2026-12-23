@@ -3,6 +3,7 @@ import {
   DECKCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
+  PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "./src/shared/extensions.ts";
@@ -41,6 +42,13 @@ export default definePluginApp((app) => {
     id: "soundcraft",
     title: "Craft Bridge — SoundCraft",
     extensions: [...SOUNDCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "photocraft",
+    title: "Craft Bridge — PhotoCraft",
+    extensions: [...PHOTOCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

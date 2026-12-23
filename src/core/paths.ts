@@ -5,6 +5,7 @@ import {
   DECKCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
+  PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "../shared/extensions.ts";
@@ -13,6 +14,7 @@ export {
   DECKCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
+  PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 };
@@ -22,6 +24,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...GRIDCRAFT_EXTENSIONS,
   ...DECKCRAFT_EXTENSIONS,
   ...SOUNDCRAFT_EXTENSIONS,
+  ...PHOTOCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -295,5 +298,39 @@ export function discoverSoundCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["soundcraft.exe", "soundcraft"]
         : ["soundcraft"],
+  });
+}
+
+export function discoverPhotoCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\PhotoCraft\\photocraft-cli.exe",
+            "C:\\Program Files (x86)\\PhotoCraft\\photocraft-cli.exe",
+          ]
+        : ["/Applications/PhotoCraft.app/Contents/MacOS/photocraft-cli", "/usr/local/bin/photocraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["photocraft-cli.exe", "photocraft-cli"]
+        : ["photocraft-cli"],
+  });
+}
+
+export function discoverPhotoCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\PhotoCraft\\photocraft.exe",
+            "C:\\Program Files (x86)\\PhotoCraft\\photocraft.exe",
+          ]
+        : ["/Applications/PhotoCraft.app/Contents/MacOS/photocraft", "/usr/local/bin/photocraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["photocraft.exe", "photocraft"]
+        : ["photocraft"],
   });
 }

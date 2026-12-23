@@ -11,6 +11,7 @@ import { locateDocument, type LocateSdk } from "../src/core/locate.ts";
 import { countLiteralOccurrences } from "../src/adapters/wordcraft.ts";
 import { buildPdfEditArgs, parsePdfCraftInfo } from "../src/adapters/pdfcraft.ts";
 import { formatDeckOutline, parseDeckCraftInfo } from "../src/adapters/deckcraft.ts";
+import { formatPhotoCraftSummary, parsePhotoCraftInfo } from "../src/adapters/photocraft.ts";
 import { audioMimeForExtension, formatDuration, parseSoundCraftInfo } from "../src/adapters/soundcraft.ts";
 import { parseCsvRows, parseGridCraftInfo } from "../src/adapters/gridcraft.ts";
 import { createDefaultRegistry } from "../src/adapters/registry.ts";
@@ -212,7 +213,25 @@ describe("registry", () => {
       const audioAdapter = registry.getAdapterForPath(`C:\\audio\\clip.${ext}`);
       assert.equal(audioAdapter?.id, "soundcraft");
     }
+    for (const ext of ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff", "psd", "pcraft", "exr"]) {
+      const photoAdapter = registry.getAdapterForPath(`C:\\img\\pic.${ext}`);
+      assert.equal(photoAdapter?.id, "photocraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("photocraft helpers", () => {
+  it("parses photocraft-cli info JSON and formats summary", () => {
+    const info = parsePhotoCraftInfo(
+      '{"width": 1920, "height": 1080, "mode": "Rgb", "depth": 8, "resolution": 300, "layers": [{"name": "BG"}, {"name": "Title"}]}',
+    );
+    assert.equal(info.width, 1920);
+    assert.equal(info.height, 1080);
+    assert.equal(info.layerCount, 2);
+    const summary = formatPhotoCraftSummary(info);
+    assert.ok(summary.includes("1920 × 1080 px"));
+    assert.ok(summary.includes("BG, Title"));
   });
 });
 

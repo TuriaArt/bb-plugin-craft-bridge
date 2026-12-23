@@ -18,7 +18,7 @@ const fileSourceSchema = z
   .strict();
 
 const adapterStatusSchema = z.object({
-  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft"]),
+  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft"]),
   label: z.string(),
   extensions: z.array(z.string()),
   cliPath: z.string().nullable(),
@@ -30,7 +30,7 @@ const adapterStatusSchema = z.object({
 const documentInfoSchema = z.object({
   path: z.string(),
   name: z.string(),
-  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft"]),
+  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft"]),
   pages: z.number(),
   words: z.number(),
   paragraphs: z.number(),
@@ -229,6 +229,8 @@ export default async function plugin(bb: BbPluginApi) {
   let deckcraftAppOverride: string | undefined;
   let soundcraftCliOverride: string | undefined;
   let soundcraftAppOverride: string | undefined;
+  let photocraftCliOverride: string | undefined;
+  let photocraftAppOverride: string | undefined;
 
   const registry = createDefaultRegistry(
     {
@@ -250,6 +252,10 @@ export default async function plugin(bb: BbPluginApi) {
     {
       getCliPath: () => soundcraftCliOverride,
       getAppPath: () => soundcraftAppOverride,
+    },
+    {
+      getCliPath: () => photocraftCliOverride,
+      getAppPath: () => photocraftAppOverride,
     },
   );
 
@@ -329,6 +335,18 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to soundcraft.exe if not installed in C:\\Program Files\\SoundCraft\\",
         default: "",
       },
+      photocraftCliPath: {
+        type: "string",
+        label: "PhotoCraft CLI path (optional)",
+        description: "Full path to photocraft-cli.exe if not installed in C:\\Program Files\\PhotoCraft\\",
+        default: "",
+      },
+      photocraftAppPath: {
+        type: "string",
+        label: "PhotoCraft app path (optional)",
+        description: "Full path to photocraft.exe if not installed in C:\\Program Files\\PhotoCraft\\",
+        default: "",
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
@@ -341,6 +359,8 @@ export default async function plugin(bb: BbPluginApi) {
       deckcraftAppPath: string;
       soundcraftCliPath: string;
       soundcraftAppPath: string;
+      photocraftCliPath: string;
+      photocraftAppPath: string;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
@@ -352,6 +372,8 @@ export default async function plugin(bb: BbPluginApi) {
       deckcraftAppOverride = values.deckcraftAppPath.trim() || undefined;
       soundcraftCliOverride = values.soundcraftCliPath.trim() || undefined;
       soundcraftAppOverride = values.soundcraftAppPath.trim() || undefined;
+      photocraftCliOverride = values.photocraftCliPath.trim() || undefined;
+      photocraftAppOverride = values.photocraftAppPath.trim() || undefined;
     };
     applySettings(await settings.get());
     settings.onChange((next) => applySettings(next));
@@ -359,7 +381,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft + SoundCraft ready)");
+  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft + SoundCraft + PhotoCraft ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({
