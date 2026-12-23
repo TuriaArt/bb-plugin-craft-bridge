@@ -36,6 +36,14 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 
 ### SoundCraft (`v0.5.0`)
 ![SoundCraft Player](docs/screenshots/soundcraft-player.jpg)
+![SoundCraft App](docs/screenshots/soundcraft-app.png)
+
+### DeckCraft (`v0.4.0`)
+![DeckCraft Preview](docs/screenshots/deckcraft-preview.jpg)
+![DeckCraft App](docs/screenshots/deckcraft-app.png)
+
+### GridCraft (`v0.3.0`)
+![GridCraft App](docs/screenshots/gridcraft-app.png)
 
 ## Requirements
 
