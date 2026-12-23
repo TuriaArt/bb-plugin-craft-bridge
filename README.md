@@ -4,7 +4,7 @@ Local-first BB IDE plugin that bridges BB with your installed Craft desktop apps
 
 When an agent shares a file link in chat, click it to preview, inspect metadata, quote fragments or timecodes into the composer, make safe edits, or jump straight into the native Craft desktop app.
 
-## Supported Apps (8 Adapters)
+## Supported Apps (10 Adapters)
 
 | Version | Adapter | Extensions | Key Features |
 | :--- | :--- | :--- | :--- |
@@ -16,6 +16,9 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 | **v0.6.0** | **PhotoCraft** | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`, `.psd`, `.pcraft`, `.exr` | Image preview, layered format conversion, size/mode/DPI/layers info |
 | **v0.7.0** | **FilmCraft** | `.mp4`, `.mov`, `.mkv`, `.webm`, `.avi`, `.mxf`, `.m4v`, `.ts`, `.mts`, `.fcproj` | Inline `<video>` player (`<= 25 MB`), timecode button, `filmcraft-cli probe` JSON |
 | **v0.8.0** | **VectorCraft** | `.svg`, `.svgz`, `.ai`, `.ait`, `.eps`, `.vectorcraft`, `.drawcraft`, `.vctemplate`, `.dxf`, `.cdr`, `.afdesign` | Artboard PNG render with zoom, object/layer/font summary |
+| **v0.9.0** | *Settings Toggles* | all adapters | Per-adapter on/off checkboxes in BB plugin settings |
+| **v1.0.0** | **FigCraft** | `.figcraft`, `.fig`, `.sketch`, `.xd`, `.penpot`, `.jam` | Page PNG render, frame/node/style/variable info |
+| **v1.0.0** | **DesignCraft** | `.designcraft`, `.idml` | Multi-page layout PNG render, spreads/layers/styles info |
 
 ## Screenshots
 
@@ -23,6 +26,16 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 ![VectorCraft Preview](docs/screenshots/vectorcraft-preview.jpg)
 ![VectorCraft Info](docs/screenshots/vectorcraft-info.jpg)
 ![VectorCraft App](docs/screenshots/vectorcraft-app.jpg)
+
+### FigCraft (`v1.0.0`)
+![FigCraft Preview](docs/screenshots/figcraft-preview.jpg)
+![FigCraft Info](docs/screenshots/figcraft-info.jpg)
+![FigCraft App](docs/screenshots/figcraft-app.jpg)
+
+### DesignCraft (`v1.0.0`)
+![DesignCraft Pages](docs/screenshots/designcraft-pages.jpg)
+![DesignCraft Info](docs/screenshots/designcraft-info.jpg)
+![DesignCraft App](docs/screenshots/designcraft-app.jpg)
 
 ### FilmCraft (`v0.7.0`)
 ![FilmCraft Player](docs/screenshots/filmcraft-player.jpg)

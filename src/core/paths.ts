@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
 import {
   DECKCRAFT_EXTENSIONS,
+  DESIGNCRAFT_EXTENSIONS,
+  FIGCRAFT_EXTENSIONS,
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
@@ -14,6 +16,8 @@ import {
 
 export {
   DECKCRAFT_EXTENSIONS,
+  DESIGNCRAFT_EXTENSIONS,
+  FIGCRAFT_EXTENSIONS,
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
@@ -31,6 +35,8 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...PHOTOCRAFT_EXTENSIONS,
   ...FILMCRAFT_EXTENSIONS,
   ...VECTORCRAFT_EXTENSIONS,
+  ...FIGCRAFT_EXTENSIONS,
+  ...DESIGNCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -406,5 +412,73 @@ export function discoverVectorCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["vectorcraft.exe", "vectorcraft"]
         : ["vectorcraft"],
+  });
+}
+
+export function discoverFigCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\FigCraft\\figcraft-cli.exe",
+            "C:\\Program Files (x86)\\FigCraft\\figcraft-cli.exe",
+          ]
+        : ["/Applications/FigCraft.app/Contents/MacOS/figcraft-cli", "/usr/local/bin/figcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["figcraft-cli.exe", "figcraft-cli"]
+        : ["figcraft-cli"],
+  });
+}
+
+export function discoverFigCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\FigCraft\\figcraft.exe",
+            "C:\\Program Files (x86)\\FigCraft\\figcraft.exe",
+          ]
+        : ["/Applications/FigCraft.app/Contents/MacOS/figcraft", "/usr/local/bin/figcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["figcraft.exe", "figcraft"]
+        : ["figcraft"],
+  });
+}
+
+export function discoverDesignCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\DesignCraft\\designcraft-cli.exe",
+            "C:\\Program Files (x86)\\DesignCraft\\designcraft-cli.exe",
+          ]
+        : ["/Applications/DesignCraft.app/Contents/MacOS/designcraft-cli", "/usr/local/bin/designcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["designcraft-cli.exe", "designcraft-cli"]
+        : ["designcraft-cli"],
+  });
+}
+
+export function discoverDesignCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\DesignCraft\\designcraft.exe",
+            "C:\\Program Files (x86)\\DesignCraft\\designcraft.exe",
+          ]
+        : ["/Applications/DesignCraft.app/Contents/MacOS/designcraft", "/usr/local/bin/designcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["designcraft.exe", "designcraft"]
+        : ["designcraft"],
   });
 }

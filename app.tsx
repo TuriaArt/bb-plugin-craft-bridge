@@ -1,6 +1,8 @@
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 import {
   DECKCRAFT_EXTENSIONS,
+  DESIGNCRAFT_EXTENSIONS,
+  FIGCRAFT_EXTENSIONS,
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
@@ -65,6 +67,20 @@ export default definePluginApp((app) => {
     id: "vectorcraft",
     title: "Craft Bridge — VectorCraft",
     extensions: [...VECTORCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "figcraft",
+    title: "Craft Bridge — FigCraft",
+    extensions: [...FIGCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "designcraft",
+    title: "Craft Bridge — DesignCraft",
+    extensions: [...DESIGNCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

@@ -53,3 +53,12 @@ export const VECTORCRAFT_EXTENSIONS = [
   "cdr",
   "afdesign",
 ] as const;
+export const FIGCRAFT_EXTENSIONS = [
+  "figcraft",
+  "fig",
+  "sketch",
+  "xd",
+  "penpot",
+  "jam",
+] as const;
+export const DESIGNCRAFT_EXTENSIONS = ["designcraft", "idml"] as const;

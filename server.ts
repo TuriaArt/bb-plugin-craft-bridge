@@ -19,7 +19,7 @@ const fileSourceSchema = z
   .strict();
 
 const adapterStatusSchema = z.object({
-  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft"]),
+  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft", "figcraft", "designcraft"]),
   label: z.string(),
   extensions: z.array(z.string()),
   cliPath: z.string().nullable(),
@@ -32,7 +32,7 @@ const adapterStatusSchema = z.object({
 const documentInfoSchema = z.object({
   path: z.string(),
   name: z.string(),
-  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft"]),
+  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft", "figcraft", "designcraft"]),
   pages: z.number(),
   words: z.number(),
   paragraphs: z.number(),
@@ -261,6 +261,10 @@ export default async function plugin(bb: BbPluginApi) {
   let filmcraftAppOverride: string | undefined;
   let vectorcraftCliOverride: string | undefined;
   let vectorcraftAppOverride: string | undefined;
+  let figcraftCliOverride: string | undefined;
+  let figcraftAppOverride: string | undefined;
+  let designcraftCliOverride: string | undefined;
+  let designcraftAppOverride: string | undefined;
   let enabledAdapters = createDefaultAdapterToggles();
 
   const registry = createDefaultRegistry(
@@ -295,6 +299,14 @@ export default async function plugin(bb: BbPluginApi) {
     {
       getCliPath: () => vectorcraftCliOverride,
       getAppPath: () => vectorcraftAppOverride,
+    },
+    {
+      getCliPath: () => figcraftCliOverride,
+      getAppPath: () => figcraftAppOverride,
+    },
+    {
+      getCliPath: () => designcraftCliOverride,
+      getAppPath: () => designcraftAppOverride,
     },
   );
 
@@ -415,6 +427,30 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to vectorcraft.exe if not installed in C:\\Program Files\\VectorCraft\\",
         default: "",
       },
+      figcraftCliPath: {
+        type: "string",
+        label: "FigCraft CLI path (optional)",
+        description: "Full path to figcraft-cli.exe if not installed in C:\\Program Files\\FigCraft\\",
+        default: "",
+      },
+      figcraftAppPath: {
+        type: "string",
+        label: "FigCraft app path (optional)",
+        description: "Full path to figcraft.exe if not installed in C:\\Program Files\\FigCraft\\",
+        default: "",
+      },
+      designcraftCliPath: {
+        type: "string",
+        label: "DesignCraft CLI path (optional)",
+        description: "Full path to designcraft-cli.exe if not installed in C:\\Program Files\\DesignCraft\\",
+        default: "",
+      },
+      designcraftAppPath: {
+        type: "string",
+        label: "DesignCraft app path (optional)",
+        description: "Full path to designcraft.exe if not installed in C:\\Program Files\\DesignCraft\\",
+        default: "",
+      },
       enableWordcraft: {
         type: "boolean",
         label: "Enable WordCraft (.docx, .doc, .odt, .rtf)",
@@ -463,6 +499,18 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Turn off if you don't want Craft Bridge to handle vector graphics.",
         default: true,
       },
+      enableFigcraft: {
+        type: "boolean",
+        label: "Enable FigCraft (.figcraft, .fig, .sketch, .xd, .penpot, .jam)",
+        description: "Turn off if you don't want Craft Bridge to handle UI design files.",
+        default: true,
+      },
+      enableDesigncraft: {
+        type: "boolean",
+        label: "Enable DesignCraft (.designcraft, .idml)",
+        description: "Turn off if you don't want Craft Bridge to handle page layout files.",
+        default: true,
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
@@ -481,6 +529,10 @@ export default async function plugin(bb: BbPluginApi) {
       filmcraftAppPath: string;
       vectorcraftCliPath: string;
       vectorcraftAppPath: string;
+      figcraftCliPath: string;
+      figcraftAppPath: string;
+      designcraftCliPath: string;
+      designcraftAppPath: string;
       enableWordcraft: boolean;
       enablePdfcraft: boolean;
       enableGridcraft: boolean;
@@ -489,6 +541,8 @@ export default async function plugin(bb: BbPluginApi) {
       enablePhotocraft: boolean;
       enableFilmcraft: boolean;
       enableVectorcraft: boolean;
+      enableFigcraft: boolean;
+      enableDesigncraft: boolean;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
@@ -506,6 +560,10 @@ export default async function plugin(bb: BbPluginApi) {
       filmcraftAppOverride = values.filmcraftAppPath.trim() || undefined;
       vectorcraftCliOverride = values.vectorcraftCliPath.trim() || undefined;
       vectorcraftAppOverride = values.vectorcraftAppPath.trim() || undefined;
+      figcraftCliOverride = values.figcraftCliPath.trim() || undefined;
+      figcraftAppOverride = values.figcraftAppPath.trim() || undefined;
+      designcraftCliOverride = values.designcraftCliPath.trim() || undefined;
+      designcraftAppOverride = values.designcraftAppPath.trim() || undefined;
       enabledAdapters = {
         wordcraft: values.enableWordcraft !== false,
         pdfcraft: values.enablePdfcraft !== false,
@@ -515,6 +573,8 @@ export default async function plugin(bb: BbPluginApi) {
         photocraft: values.enablePhotocraft !== false,
         filmcraft: values.enableFilmcraft !== false,
         vectorcraft: values.enableVectorcraft !== false,
+        figcraft: values.enableFigcraft !== false,
+        designcraft: values.enableDesigncraft !== false,
       };
     };
     applySettings(await settings.get());
@@ -523,7 +583,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft + SoundCraft + PhotoCraft + FilmCraft + VectorCraft ready)");
+  bb.log.info("Craft Bridge loaded (10 adapters ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({

@@ -12,6 +12,8 @@ export function createDefaultAdapterToggles(): AdapterToggleMap {
     photocraft: true,
     filmcraft: true,
     vectorcraft: true,
+    figcraft: true,
+    designcraft: true,
   };
 }
 

@@ -121,6 +121,11 @@ const L = IS_RU
       vectorInfoTab: "Инфо",
       artboardsCount: (n: number) => `${n} артб.`,
       objectsCount: (n: number) => `${n} об.`,
+      openFigApp: "Открыть в FigCraft",
+      loadingFig: "Рендерю макет через FigCraft...",
+      figNodesCount: (n: number) => `${n} узл.`,
+      openDesignApp: "Открыть в DesignCraft",
+      loadingDesign: "Рендерю вёрстку через DesignCraft...",
     }
   : {
       pages: "Pages",
@@ -235,6 +240,11 @@ const L = IS_RU
       vectorInfoTab: "Info",
       artboardsCount: (n: number) => `${n} artboard${n === 1 ? "" : "s"}`,
       objectsCount: (n: number) => `${n} obj.`,
+      openFigApp: "Open in FigCraft",
+      loadingFig: "Rendering design with FigCraft...",
+      figNodesCount: (n: number) => `${n} nodes`,
+      openDesignApp: "Open in DesignCraft",
+      loadingDesign: "Rendering layout with DesignCraft...",
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -242,7 +252,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -373,36 +383,50 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isVector =
     info?.adapterId === "vectorcraft" ||
     /\.(svg|svgz|ai|ait|eps|vectorcraft|drawcraft|vctemplate|dxf|cdr|afdesign)$/i.test(path);
-  const openAppLabel = isVector
-    ? L.openVectorApp
-    : isVideo
-      ? L.openVideoApp
-      : isPhoto
-        ? L.openPhotoApp
-        : isAudio
-          ? L.openAudioApp
-          : isDeck
-            ? L.openDeckApp
-            : isGrid
-              ? L.openGridApp
-              : isPdf
-                ? L.openPdfApp
-                : L.openApp;
-  const loadingLabel = isVector
-    ? L.loadingVector
-    : isVideo
-      ? L.loadingVideo
-      : isPhoto
-        ? L.loadingPhoto
-        : isAudio
-          ? L.loadingAudio
-          : isDeck
-            ? L.loadingDeck
-            : isGrid
-              ? L.loadingGrid
-              : isPdf
-                ? L.loadingPdf
-                : L.loading;
+  const isFig =
+    info?.adapterId === "figcraft" ||
+    /\.(figcraft|fig|sketch|xd|penpot|jam)$/i.test(path);
+  const isDesign =
+    info?.adapterId === "designcraft" ||
+    /\.(designcraft|idml)$/i.test(path);
+  const openAppLabel = isDesign
+    ? L.openDesignApp
+    : isFig
+      ? L.openFigApp
+      : isVector
+        ? L.openVectorApp
+        : isVideo
+          ? L.openVideoApp
+          : isPhoto
+            ? L.openPhotoApp
+            : isAudio
+              ? L.openAudioApp
+              : isDeck
+                ? L.openDeckApp
+                : isGrid
+                  ? L.openGridApp
+                  : isPdf
+                    ? L.openPdfApp
+                    : L.openApp;
+  const loadingLabel = isDesign
+    ? L.loadingDesign
+    : isFig
+      ? L.loadingFig
+      : isVector
+        ? L.loadingVector
+        : isVideo
+          ? L.loadingVideo
+          : isPhoto
+            ? L.loadingPhoto
+            : isAudio
+              ? L.loadingAudio
+              : isDeck
+                ? L.loadingDeck
+                : isGrid
+                  ? L.loadingGrid
+                  : isPdf
+                    ? L.loadingPdf
+                    : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -946,7 +970,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isVector
+            {isFig || isVector
               ? L.imageTab
               : isVideo
                 ? L.videoTab
@@ -961,9 +985,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
                         : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
-            {isVector ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
+            {isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -1054,7 +1078,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && !isDeck && !isPhoto && !isVector && (
+            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -1094,9 +1118,13 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isVector
-              ? `${L.artboardsCount(info.pages)} · ${L.objectsCount(info.words)}`
-              : isVideo
+            {isDesign
+              ? L.pagesCount(info.pages)
+              : isFig
+                ? `${L.pagesCount(info.pages)} · ${L.figNodesCount(info.words)}`
+              : isVector
+                ? `${L.artboardsCount(info.pages)} · ${L.objectsCount(info.words)}`
+                : isVideo
                 ? videoData
                   ? `${videoData.container}${videoData.width > 0 && videoData.height > 0 ? ` · ${videoData.width}×${videoData.height}` : ""}${videoData.fps > 0 ? ` · ${videoData.fps} fps` : ""}${videoData.seconds > 0 ? ` · ${Math.floor(videoData.seconds / 60)}:${String(Math.floor(videoData.seconds % 60)).padStart(2, "0")}` : ""}`
                   : ""

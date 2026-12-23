@@ -1,5 +1,7 @@
 import { getExtension } from "../core/paths.ts";
 import { DeckCraftAdapter, type DeckCraftConfigProvider } from "./deckcraft.ts";
+import { DesignCraftAdapter, type DesignCraftConfigProvider } from "./designcraft.ts";
+import { FigCraftAdapter, type FigCraftConfigProvider } from "./figcraft.ts";
 import { FilmCraftAdapter, type FilmCraftConfigProvider } from "./filmcraft.ts";
 import { GridCraftAdapter, type GridCraftConfigProvider } from "./gridcraft.ts";
 import { PdfCraftAdapter, type PdfCraftConfigProvider } from "./pdfcraft.ts";
@@ -44,6 +46,8 @@ export function createDefaultRegistry(
   photoCraftConfig?: PhotoCraftConfigProvider,
   filmCraftConfig?: FilmCraftConfigProvider,
   vectorCraftConfig?: VectorCraftConfigProvider,
+  figCraftConfig?: FigCraftConfigProvider,
+  designCraftConfig?: DesignCraftConfigProvider,
 ): CraftAdapterRegistry {
   return new CraftAdapterRegistry([
     new WordCraftAdapter(wordCraftConfig),
@@ -54,5 +58,7 @@ export function createDefaultRegistry(
     new PhotoCraftAdapter(photoCraftConfig),
     new FilmCraftAdapter(filmCraftConfig),
     new VectorCraftAdapter(vectorCraftConfig),
+    new FigCraftAdapter(figCraftConfig),
+    new DesignCraftAdapter(designCraftConfig),
   ]);
 }

@@ -19,6 +19,8 @@ import {
   parseFilmCraftProbe,
   videoMimeForExtension,
 } from "../src/adapters/filmcraft.ts";
+import { formatDesignCraftSummary, parseDesignCraftInspect } from "../src/adapters/designcraft.ts";
+import { formatFigCraftSummary, parseFigCraftInfo } from "../src/adapters/figcraft.ts";
 import { formatVectorCraftSummary, parseVectorCraftInfo } from "../src/adapters/vectorcraft.ts";
 import { audioMimeForExtension, formatDuration, parseSoundCraftInfo } from "../src/adapters/soundcraft.ts";
 import { parseCsvRows, parseGridCraftInfo } from "../src/adapters/gridcraft.ts";
@@ -233,7 +235,47 @@ describe("registry", () => {
       const vecAdapter = registry.getAdapterForPath(`C:\\art\\logo.${ext}`);
       assert.equal(vecAdapter?.id, "vectorcraft");
     }
+    for (const ext of ["figcraft", "fig", "sketch", "xd", "penpot", "jam"]) {
+      const figAdapter = registry.getAdapterForPath(`C:\\ui\\mock.${ext}`);
+      assert.equal(figAdapter?.id, "figcraft");
+    }
+    for (const ext of ["designcraft", "idml"]) {
+      const dcAdapter = registry.getAdapterForPath(`C:\\layout\\brochure.${ext}`);
+      assert.equal(dcAdapter?.id, "designcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("designcraft helpers", () => {
+  it("parses document.inspect JSON line and formats summary", () => {
+    const info = parseDesignCraftInspect(
+      '{"pageCount":4,"settings":{"pageWidth":612,"pageHeight":792,"intent":"print","facingPages":true},"layers":[{"name":"Layer 1"}],"paragraphStyles":["Body","Headline"],"characterStyles":["Emphasis"],"spreads":[{},{}]}',
+    );
+    assert.equal(info.pageCount, 4);
+    assert.equal(info.pageWidth, 612);
+    assert.equal(info.pageHeight, 792);
+    assert.equal(info.facingPages, true);
+    assert.deepEqual(info.layerNames, ["Layer 1"]);
+    const summary = formatDesignCraftSummary(info);
+    assert.ok(summary.includes("Pages: 4"));
+    assert.ok(summary.includes("612 × 792 pt"));
+    assert.ok(summary.includes("Layer 1"));
+  });
+});
+
+describe("figcraft helpers", () => {
+  it("parses figcraft-cli info --json and formats summary", () => {
+    const info = parseFigCraftInfo(
+      '{"name":"demo-ui","nodes":13,"styles":2,"variables":4,"images":1,"missingFonts":[],"pages":[{"name":"Page 1","nodes":12,"frames":[{"id":2,"name":"Hero"}]}],"notes":[]}',
+    );
+    assert.equal(info.name, "demo-ui");
+    assert.equal(info.totalNodes, 13);
+    assert.equal(info.pages.length, 1);
+    assert.equal(info.pages[0].frames, 1);
+    const summary = formatFigCraftSummary(info);
+    assert.ok(summary.includes("Nodes: 13"));
+    assert.ok(summary.includes("Page 1 (1 frames, 12 nodes)"));
   });
 });
 
