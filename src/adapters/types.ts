@@ -5,7 +5,8 @@ export type CraftAdapterId =
   | "deckcraft"
   | "soundcraft"
   | "photocraft"
-  | "filmcraft";
+  | "filmcraft"
+  | "vectorcraft";
 
 export interface AdapterStatus {
   id: CraftAdapterId;

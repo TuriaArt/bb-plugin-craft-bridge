@@ -8,6 +8,7 @@ import {
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
+  VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "../shared/extensions.ts";
 
@@ -18,6 +19,7 @@ export {
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
+  VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 };
 export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
@@ -28,6 +30,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...SOUNDCRAFT_EXTENSIONS,
   ...PHOTOCRAFT_EXTENSIONS,
   ...FILMCRAFT_EXTENSIONS,
+  ...VECTORCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -369,5 +372,39 @@ export function discoverFilmCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["filmcraft.exe", "filmcraft"]
         : ["filmcraft"],
+  });
+}
+
+export function discoverVectorCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\VectorCraft\\vectorcraft-cli.exe",
+            "C:\\Program Files (x86)\\VectorCraft\\vectorcraft-cli.exe",
+          ]
+        : ["/Applications/VectorCraft.app/Contents/MacOS/vectorcraft-cli", "/usr/local/bin/vectorcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["vectorcraft-cli.exe", "vectorcraft-cli"]
+        : ["vectorcraft-cli"],
+  });
+}
+
+export function discoverVectorCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\VectorCraft\\vectorcraft.exe",
+            "C:\\Program Files (x86)\\VectorCraft\\vectorcraft.exe",
+          ]
+        : ["/Applications/VectorCraft.app/Contents/MacOS/vectorcraft", "/usr/local/bin/vectorcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["vectorcraft.exe", "vectorcraft"]
+        : ["vectorcraft"],
   });
 }

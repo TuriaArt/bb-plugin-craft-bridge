@@ -6,6 +6,7 @@ import {
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
+  VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "./src/shared/extensions.ts";
 import { CraftViewer } from "./src/viewer/CraftViewer.tsx";
@@ -57,6 +58,13 @@ export default definePluginApp((app) => {
     id: "filmcraft",
     title: "Craft Bridge — FilmCraft",
     extensions: [...FILMCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "vectorcraft",
+    title: "Craft Bridge — VectorCraft",
+    extensions: [...VECTORCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

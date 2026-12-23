@@ -116,6 +116,11 @@ const L = IS_RU
       videoTooLarge: "Файл больше 25 МБ — встроенный плеер пропущен. Нажмите «Открыть в FilmCraft».",
       videoProjectHint: "Это проект FilmCraft (.fcproj). Нажмите «Открыть в FilmCraft» для работы.",
       videoCodecHint: "Контейнер не поддерживается встроенным плеером браузера. Нажмите «Открыть в FilmCraft».",
+      openVectorApp: "Открыть в VectorCraft",
+      loadingVector: "Рендерю вектор через VectorCraft...",
+      vectorInfoTab: "Инфо",
+      artboardsCount: (n: number) => `${n} артб.`,
+      objectsCount: (n: number) => `${n} об.`,
     }
   : {
       pages: "Pages",
@@ -225,6 +230,11 @@ const L = IS_RU
       videoTooLarge: "File exceeds 25 MB — inline player skipped. Click Open in FilmCraft.",
       videoProjectHint: "This is a FilmCraft project (.fcproj). Click Open in FilmCraft to edit.",
       videoCodecHint: "Container is not supported by the inline browser player. Click Open in FilmCraft.",
+      openVectorApp: "Open in VectorCraft",
+      loadingVector: "Rendering vector with VectorCraft...",
+      vectorInfoTab: "Info",
+      artboardsCount: (n: number) => `${n} artboard${n === 1 ? "" : "s"}`,
+      objectsCount: (n: number) => `${n} obj.`,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -232,7 +242,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -360,32 +370,39 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isVideo =
     info?.adapterId === "filmcraft" ||
     /\.(mp4|mov|mkv|webm|avi|mxf|m4v|ts|mts|fcproj)$/i.test(path);
-  const openAppLabel = isVideo
-    ? L.openVideoApp
-    : isPhoto
-      ? L.openPhotoApp
-      : isAudio
-        ? L.openAudioApp
-        : isDeck
-          ? L.openDeckApp
-          : isGrid
-            ? L.openGridApp
-            : isPdf
-              ? L.openPdfApp
-              : L.openApp;
-  const loadingLabel = isVideo
-    ? L.loadingVideo
-    : isPhoto
-      ? L.loadingPhoto
-      : isAudio
-        ? L.loadingAudio
-        : isDeck
-          ? L.loadingDeck
-          : isGrid
-            ? L.loadingGrid
-            : isPdf
-              ? L.loadingPdf
-              : L.loading;
+  const isVector =
+    info?.adapterId === "vectorcraft" ||
+    /\.(svg|svgz|ai|ait|eps|vectorcraft|drawcraft|vctemplate|dxf|cdr|afdesign)$/i.test(path);
+  const openAppLabel = isVector
+    ? L.openVectorApp
+    : isVideo
+      ? L.openVideoApp
+      : isPhoto
+        ? L.openPhotoApp
+        : isAudio
+          ? L.openAudioApp
+          : isDeck
+            ? L.openDeckApp
+            : isGrid
+              ? L.openGridApp
+              : isPdf
+                ? L.openPdfApp
+                : L.openApp;
+  const loadingLabel = isVector
+    ? L.loadingVector
+    : isVideo
+      ? L.loadingVideo
+      : isPhoto
+        ? L.loadingPhoto
+        : isAudio
+          ? L.loadingAudio
+          : isDeck
+            ? L.loadingDeck
+            : isGrid
+              ? L.loadingGrid
+              : isPdf
+                ? L.loadingPdf
+                : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -929,22 +946,24 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isVideo
-              ? L.videoTab
-              : isPhoto
-                ? L.imageTab
-                : isAudio
-                  ? L.audioTab
-                  : isDeck
-                    ? L.slidesTab
-                    : isGrid
-                      ? L.tableTab
-                      : L.pages}
+            {isVector
+              ? L.imageTab
+              : isVideo
+                ? L.videoTab
+                : isPhoto
+                  ? L.imageTab
+                  : isAudio
+                    ? L.audioTab
+                    : isDeck
+                      ? L.slidesTab
+                      : isGrid
+                        ? L.tableTab
+                        : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
-            {isPhoto ? L.infoTab : L.text}
+            {isVector ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -1035,7 +1054,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && !isDeck && !isPhoto && (
+            {!isPdf && !isDeck && !isPhoto && !isVector && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -1075,23 +1094,25 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isVideo
-              ? videoData
-                ? `${videoData.container}${videoData.width > 0 && videoData.height > 0 ? ` · ${videoData.width}×${videoData.height}` : ""}${videoData.fps > 0 ? ` · ${videoData.fps} fps` : ""}${videoData.seconds > 0 ? ` · ${Math.floor(videoData.seconds / 60)}:${String(Math.floor(videoData.seconds % 60)).padStart(2, "0")}` : ""}`
-                : ""
-              : isPhoto
-                ? `${info.words} × ${info.paragraphs} px`
-                : isAudio
-                  ? audioData
-                    ? `${audioData.format}${audioData.seconds > 0 ? ` · ${Math.floor(audioData.seconds / 60)}:${String(Math.floor(audioData.seconds % 60)).padStart(2, "0")}` : ""}${audioData.sampleRate > 0 ? ` · ${(audioData.sampleRate / 1000).toFixed(1)} kHz` : ""}${audioData.channels > 0 ? ` · ${audioData.channels} ch` : ""}`
-                    : ""
-                  : isDeck
-                    ? L.slidesCount(info.pages)
-                    : isGrid
-                      ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
-                      : isPdf
-                        ? L.pagesCount(info.pages)
-                        : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
+            {isVector
+              ? `${L.artboardsCount(info.pages)} · ${L.objectsCount(info.words)}`
+              : isVideo
+                ? videoData
+                  ? `${videoData.container}${videoData.width > 0 && videoData.height > 0 ? ` · ${videoData.width}×${videoData.height}` : ""}${videoData.fps > 0 ? ` · ${videoData.fps} fps` : ""}${videoData.seconds > 0 ? ` · ${Math.floor(videoData.seconds / 60)}:${String(Math.floor(videoData.seconds % 60)).padStart(2, "0")}` : ""}`
+                  : ""
+                : isPhoto
+                  ? `${info.words} × ${info.paragraphs} px`
+                  : isAudio
+                    ? audioData
+                      ? `${audioData.format}${audioData.seconds > 0 ? ` · ${Math.floor(audioData.seconds / 60)}:${String(Math.floor(audioData.seconds % 60)).padStart(2, "0")}` : ""}${audioData.sampleRate > 0 ? ` · ${(audioData.sampleRate / 1000).toFixed(1)} kHz` : ""}${audioData.channels > 0 ? ` · ${audioData.channels} ch` : ""}`
+                      : ""
+                    : isDeck
+                      ? L.slidesCount(info.pages)
+                      : isGrid
+                        ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
+                        : isPdf
+                          ? L.pagesCount(info.pages)
+                          : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
             {info.readOnly ? ` · ${L.readOnly}` : ""}
           </span>
         )}

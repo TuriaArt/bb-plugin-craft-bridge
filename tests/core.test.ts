@@ -18,6 +18,7 @@ import {
   parseFilmCraftProbe,
   videoMimeForExtension,
 } from "../src/adapters/filmcraft.ts";
+import { formatVectorCraftSummary, parseVectorCraftInfo } from "../src/adapters/vectorcraft.ts";
 import { audioMimeForExtension, formatDuration, parseSoundCraftInfo } from "../src/adapters/soundcraft.ts";
 import { parseCsvRows, parseGridCraftInfo } from "../src/adapters/gridcraft.ts";
 import { createDefaultRegistry } from "../src/adapters/registry.ts";
@@ -227,7 +228,28 @@ describe("registry", () => {
       const videoAdapter = registry.getAdapterForPath(`C:\\video\\clip.${ext}`);
       assert.equal(videoAdapter?.id, "filmcraft");
     }
+    for (const ext of ["svg", "svgz", "ai", "ait", "eps", "vectorcraft", "drawcraft", "vctemplate", "dxf", "cdr", "afdesign"]) {
+      const vecAdapter = registry.getAdapterForPath(`C:\\art\\logo.${ext}`);
+      assert.equal(vecAdapter?.id, "vectorcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("vectorcraft helpers", () => {
+  it("parses vectorcraft-cli info JSON and formats summary", () => {
+    const info = parseVectorCraftInfo(
+      '{"artboards":[{"name":"Artboard 1","rect":[0,0,640,360]}],"fonts":[{"family":"IBM Plex Sans","style":"Regular","status":"missing"}],"info":{"artboards":1,"colorMode":"rgb","objects":5,"title":"demo.svg","units":"Pixels"},"kinds":{"Layer":1,"Path":3,"Type":1},"warnings":[]}',
+    );
+    assert.equal(info.artboards, 1);
+    assert.equal(info.objects, 5);
+    assert.equal(info.width, 640);
+    assert.equal(info.height, 360);
+    const summary = formatVectorCraftSummary(info);
+    assert.ok(summary.includes("640 × 360 Pixels"));
+    assert.ok(summary.includes("Objects: 5"));
+    assert.ok(summary.includes("Path: 3"));
+    assert.ok(summary.includes("IBM Plex Sans Regular (missing)"));
   });
 });
 

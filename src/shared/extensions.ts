@@ -40,3 +40,16 @@ export const FILMCRAFT_EXTENSIONS = [
   "mts",
   "fcproj",
 ] as const;
+export const VECTORCRAFT_EXTENSIONS = [
+  "svg",
+  "svgz",
+  "ai",
+  "ait",
+  "eps",
+  "vectorcraft",
+  "drawcraft",
+  "vctemplate",
+  "dxf",
+  "cdr",
+  "afdesign",
+] as const;

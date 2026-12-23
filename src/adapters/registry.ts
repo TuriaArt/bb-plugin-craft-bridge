@@ -6,6 +6,7 @@ import { PdfCraftAdapter, type PdfCraftConfigProvider } from "./pdfcraft.ts";
 import { PhotoCraftAdapter, type PhotoCraftConfigProvider } from "./photocraft.ts";
 import { SoundCraftAdapter, type SoundCraftConfigProvider } from "./soundcraft.ts";
 import type { AdapterStatus, CraftAdapter } from "./types.ts";
+import { VectorCraftAdapter, type VectorCraftConfigProvider } from "./vectorcraft.ts";
 import { WordCraftAdapter, type WordCraftConfigProvider } from "./wordcraft.ts";
 
 export class CraftAdapterRegistry {
@@ -42,6 +43,7 @@ export function createDefaultRegistry(
   soundCraftConfig?: SoundCraftConfigProvider,
   photoCraftConfig?: PhotoCraftConfigProvider,
   filmCraftConfig?: FilmCraftConfigProvider,
+  vectorCraftConfig?: VectorCraftConfigProvider,
 ): CraftAdapterRegistry {
   return new CraftAdapterRegistry([
     new WordCraftAdapter(wordCraftConfig),
@@ -51,5 +53,6 @@ export function createDefaultRegistry(
     new SoundCraftAdapter(soundCraftConfig),
     new PhotoCraftAdapter(photoCraftConfig),
     new FilmCraftAdapter(filmCraftConfig),
+    new VectorCraftAdapter(vectorCraftConfig),
   ]);
 }

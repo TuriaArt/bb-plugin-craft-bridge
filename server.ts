@@ -18,7 +18,7 @@ const fileSourceSchema = z
   .strict();
 
 const adapterStatusSchema = z.object({
-  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft"]),
+  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft"]),
   label: z.string(),
   extensions: z.array(z.string()),
   cliPath: z.string().nullable(),
@@ -30,7 +30,7 @@ const adapterStatusSchema = z.object({
 const documentInfoSchema = z.object({
   path: z.string(),
   name: z.string(),
-  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft"]),
+  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft", "photocraft", "filmcraft", "vectorcraft"]),
   pages: z.number(),
   words: z.number(),
   paragraphs: z.number(),
@@ -257,6 +257,8 @@ export default async function plugin(bb: BbPluginApi) {
   let photocraftAppOverride: string | undefined;
   let filmcraftCliOverride: string | undefined;
   let filmcraftAppOverride: string | undefined;
+  let vectorcraftCliOverride: string | undefined;
+  let vectorcraftAppOverride: string | undefined;
 
   const registry = createDefaultRegistry(
     {
@@ -286,6 +288,10 @@ export default async function plugin(bb: BbPluginApi) {
     {
       getCliPath: () => filmcraftCliOverride,
       getAppPath: () => filmcraftAppOverride,
+    },
+    {
+      getCliPath: () => vectorcraftCliOverride,
+      getAppPath: () => vectorcraftAppOverride,
     },
   );
 
@@ -389,6 +395,18 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to filmcraft.exe if not installed in C:\\Program Files\\FilmCraft\\",
         default: "",
       },
+      vectorcraftCliPath: {
+        type: "string",
+        label: "VectorCraft CLI path (optional)",
+        description: "Full path to vectorcraft-cli.exe if not installed in C:\\Program Files\\VectorCraft\\",
+        default: "",
+      },
+      vectorcraftAppPath: {
+        type: "string",
+        label: "VectorCraft app path (optional)",
+        description: "Full path to vectorcraft.exe if not installed in C:\\Program Files\\VectorCraft\\",
+        default: "",
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
@@ -405,6 +423,8 @@ export default async function plugin(bb: BbPluginApi) {
       photocraftAppPath: string;
       filmcraftCliPath: string;
       filmcraftAppPath: string;
+      vectorcraftCliPath: string;
+      vectorcraftAppPath: string;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
@@ -420,6 +440,8 @@ export default async function plugin(bb: BbPluginApi) {
       photocraftAppOverride = values.photocraftAppPath.trim() || undefined;
       filmcraftCliOverride = values.filmcraftCliPath.trim() || undefined;
       filmcraftAppOverride = values.filmcraftAppPath.trim() || undefined;
+      vectorcraftCliOverride = values.vectorcraftCliPath.trim() || undefined;
+      vectorcraftAppOverride = values.vectorcraftAppPath.trim() || undefined;
     };
     applySettings(await settings.get());
     settings.onChange((next) => applySettings(next));
@@ -427,7 +449,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft + SoundCraft + PhotoCraft + FilmCraft ready)");
+  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft + SoundCraft + PhotoCraft + FilmCraft + VectorCraft ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({
