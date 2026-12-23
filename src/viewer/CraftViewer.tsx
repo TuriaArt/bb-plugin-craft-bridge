@@ -126,6 +126,10 @@ const L = IS_RU
       figNodesCount: (n: number) => `${n} узл.`,
       openDesignApp: "Открыть в DesignCraft",
       loadingDesign: "Рендерю вёрстку через DesignCraft...",
+      openCadApp: "Открыть в CADCraft",
+      loadingCad: "Рендерю чертёж через CADCraft...",
+      cadEntitiesCount: (n: number) => `${n} элем.`,
+      cadLayersCount: (n: number) => `${n} сл.`,
     }
   : {
       pages: "Pages",
@@ -245,6 +249,10 @@ const L = IS_RU
       figNodesCount: (n: number) => `${n} nodes`,
       openDesignApp: "Open in DesignCraft",
       loadingDesign: "Rendering layout with DesignCraft...",
+      openCadApp: "Open in CADCraft",
+      loadingCad: "Rendering drawing with CADCraft...",
+      cadEntitiesCount: (n: number) => `${n} entities`,
+      cadLayersCount: (n: number) => `${n} layers`,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -252,7 +260,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -389,44 +397,51 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isDesign =
     info?.adapterId === "designcraft" ||
     /\.(designcraft|idml)$/i.test(path);
-  const openAppLabel = isDesign
-    ? L.openDesignApp
-    : isFig
-      ? L.openFigApp
-      : isVector
-        ? L.openVectorApp
-        : isVideo
-          ? L.openVideoApp
-          : isPhoto
-            ? L.openPhotoApp
-            : isAudio
-              ? L.openAudioApp
-              : isDeck
-                ? L.openDeckApp
-                : isGrid
-                  ? L.openGridApp
-                  : isPdf
-                    ? L.openPdfApp
-                    : L.openApp;
-  const loadingLabel = isDesign
-    ? L.loadingDesign
-    : isFig
-      ? L.loadingFig
-      : isVector
-        ? L.loadingVector
-        : isVideo
-          ? L.loadingVideo
-          : isPhoto
-            ? L.loadingPhoto
-            : isAudio
-              ? L.loadingAudio
-              : isDeck
-                ? L.loadingDeck
-                : isGrid
-                  ? L.loadingGrid
-                  : isPdf
-                    ? L.loadingPdf
-                    : L.loading;
+  const isCad =
+    info?.adapterId === "cadcraft" ||
+    /\.(dwg|dwt)$/i.test(path);
+  const openAppLabel = isCad
+    ? L.openCadApp
+    : isDesign
+      ? L.openDesignApp
+      : isFig
+        ? L.openFigApp
+        : isVector
+          ? L.openVectorApp
+          : isVideo
+            ? L.openVideoApp
+            : isPhoto
+              ? L.openPhotoApp
+              : isAudio
+                ? L.openAudioApp
+                : isDeck
+                  ? L.openDeckApp
+                  : isGrid
+                    ? L.openGridApp
+                    : isPdf
+                      ? L.openPdfApp
+                      : L.openApp;
+  const loadingLabel = isCad
+    ? L.loadingCad
+    : isDesign
+      ? L.loadingDesign
+      : isFig
+        ? L.loadingFig
+        : isVector
+          ? L.loadingVector
+          : isVideo
+            ? L.loadingVideo
+            : isPhoto
+              ? L.loadingPhoto
+              : isAudio
+                ? L.loadingAudio
+                : isDeck
+                  ? L.loadingDeck
+                  : isGrid
+                    ? L.loadingGrid
+                    : isPdf
+                      ? L.loadingPdf
+                      : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -970,7 +985,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isFig || isVector
+            {isCad || isFig || isVector
               ? L.imageTab
               : isVideo
                 ? L.videoTab
@@ -985,9 +1000,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
                         : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
-            {isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
+            {isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -1078,7 +1093,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && (
+            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -1118,8 +1133,10 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isDesign
-              ? L.pagesCount(info.pages)
+            {isCad
+              ? `${L.cadEntitiesCount(info.words)} · ${L.cadLayersCount(info.paragraphs)}`
+              : isDesign
+                ? L.pagesCount(info.pages)
               : isFig
                 ? `${L.pagesCount(info.pages)} · ${L.figNodesCount(info.words)}`
               : isVector

@@ -62,3 +62,4 @@ export const FIGCRAFT_EXTENSIONS = [
   "jam",
 ] as const;
 export const DESIGNCRAFT_EXTENSIONS = ["designcraft", "idml"] as const;
+export const CADCRAFT_EXTENSIONS = ["dwg", "dwt"] as const;

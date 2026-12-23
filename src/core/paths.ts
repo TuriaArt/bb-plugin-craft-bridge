@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
 import {
+  CADCRAFT_EXTENSIONS,
   DECKCRAFT_EXTENSIONS,
   DESIGNCRAFT_EXTENSIONS,
   FIGCRAFT_EXTENSIONS,
@@ -15,6 +16,7 @@ import {
 } from "../shared/extensions.ts";
 
 export {
+  CADCRAFT_EXTENSIONS,
   DECKCRAFT_EXTENSIONS,
   DESIGNCRAFT_EXTENSIONS,
   FIGCRAFT_EXTENSIONS,
@@ -37,6 +39,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...VECTORCRAFT_EXTENSIONS,
   ...FIGCRAFT_EXTENSIONS,
   ...DESIGNCRAFT_EXTENSIONS,
+  ...CADCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -480,5 +483,39 @@ export function discoverDesignCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["designcraft.exe", "designcraft"]
         : ["designcraft"],
+  });
+}
+
+export function discoverCadCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\CADCraft\\cadcraft-cli.exe",
+            "C:\\Program Files (x86)\\CADCraft\\cadcraft-cli.exe",
+          ]
+        : ["/Applications/CADCraft.app/Contents/MacOS/cadcraft-cli", "/usr/local/bin/cadcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["cadcraft-cli.exe", "cadcraft-cli"]
+        : ["cadcraft-cli"],
+  });
+}
+
+export function discoverCadCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\CADCraft\\cadcraft.exe",
+            "C:\\Program Files (x86)\\CADCraft\\cadcraft.exe",
+          ]
+        : ["/Applications/CADCraft.app/Contents/MacOS/cadcraft", "/usr/local/bin/cadcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["cadcraft.exe", "cadcraft"]
+        : ["cadcraft"],
   });
 }

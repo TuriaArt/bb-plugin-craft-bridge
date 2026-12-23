@@ -19,6 +19,7 @@ import {
   parseFilmCraftProbe,
   videoMimeForExtension,
 } from "../src/adapters/filmcraft.ts";
+import { formatCadCraftSummary, parseCadCraftInfo } from "../src/adapters/cadcraft.ts";
 import { formatDesignCraftSummary, parseDesignCraftInspect } from "../src/adapters/designcraft.ts";
 import { formatFigCraftSummary, parseFigCraftInfo } from "../src/adapters/figcraft.ts";
 import { formatVectorCraftSummary, parseVectorCraftInfo } from "../src/adapters/vectorcraft.ts";
@@ -243,7 +244,25 @@ describe("registry", () => {
       const dcAdapter = registry.getAdapterForPath(`C:\\layout\\brochure.${ext}`);
       assert.equal(dcAdapter?.id, "designcraft");
     }
+    for (const ext of ["dwg", "dwt"]) {
+      const cadAdapter = registry.getAdapterForPath(`C:\\cad\\plan.${ext}`);
+      assert.equal(cadAdapter?.id, "cadcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("cadcraft helpers", () => {
+  it("parses cadcraft-cli info JSON and formats summary", () => {
+    const info = parseCadCraftInfo(
+      '{"title":"floorplan.dwg","space":"Model","entityCount":16,"counts":{"Line":7,"Arc":1},"layers":[{"name":"0"},{"name":"A-WALL"}],"layouts":["Layout1","Layout2"]}',
+    );
+    assert.equal(info.entityCount, 16);
+    assert.deepEqual(info.layerNames, ["0", "A-WALL"]);
+    const summary = formatCadCraftSummary(info);
+    assert.ok(summary.includes("Entities: 16"));
+    assert.ok(summary.includes("A-WALL"));
+    assert.ok(summary.includes("Layout1, Layout2"));
   });
 });
 

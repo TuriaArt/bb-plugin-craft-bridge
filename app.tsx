@@ -1,5 +1,6 @@
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 import {
+  CADCRAFT_EXTENSIONS,
   DECKCRAFT_EXTENSIONS,
   DESIGNCRAFT_EXTENSIONS,
   FIGCRAFT_EXTENSIONS,
@@ -81,6 +82,13 @@ export default definePluginApp((app) => {
     id: "designcraft",
     title: "Craft Bridge — DesignCraft",
     extensions: [...DESIGNCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "cadcraft",
+    title: "Craft Bridge — CADCraft",
+    extensions: [...CADCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

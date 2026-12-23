@@ -1,4 +1,5 @@
 import { getExtension } from "../core/paths.ts";
+import { CadCraftAdapter, type CadCraftConfigProvider } from "./cadcraft.ts";
 import { DeckCraftAdapter, type DeckCraftConfigProvider } from "./deckcraft.ts";
 import { DesignCraftAdapter, type DesignCraftConfigProvider } from "./designcraft.ts";
 import { FigCraftAdapter, type FigCraftConfigProvider } from "./figcraft.ts";
@@ -48,6 +49,7 @@ export function createDefaultRegistry(
   vectorCraftConfig?: VectorCraftConfigProvider,
   figCraftConfig?: FigCraftConfigProvider,
   designCraftConfig?: DesignCraftConfigProvider,
+  cadCraftConfig?: CadCraftConfigProvider,
 ): CraftAdapterRegistry {
   return new CraftAdapterRegistry([
     new WordCraftAdapter(wordCraftConfig),
@@ -60,5 +62,6 @@ export function createDefaultRegistry(
     new VectorCraftAdapter(vectorCraftConfig),
     new FigCraftAdapter(figCraftConfig),
     new DesignCraftAdapter(designCraftConfig),
+    new CadCraftAdapter(cadCraftConfig),
   ]);
 }
