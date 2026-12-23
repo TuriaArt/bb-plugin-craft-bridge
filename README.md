@@ -4,7 +4,7 @@ Local-first BB IDE plugin that bridges BB with your installed Craft desktop apps
 
 When an agent shares a file link in chat, click it to preview, inspect metadata, quote fragments or timecodes into the composer, make safe edits, or jump straight into the native Craft desktop app.
 
-## Supported Apps (13 Adapters)
+## Supported Apps (14 Adapters)
 
 | Version | Adapter | Extensions | Key Features |
 | :--- | :--- | :--- | :--- |
@@ -22,6 +22,7 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 | **v1.1.0** | **CADCraft** | `.dwg`, `.dwt` | CAD drawing PNG render, entity/layer/layout info |
 | **v1.2.0** | **LightCraft** | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw`, `.avif`, `.heic`, `.heif`, `.jxl`, `.lcpreset` | Camera RAW & next-gen photo PNG development, real CSS zoom fix (`PhotoCraft`/`LightCraft`/`CADCraft`) |
 | **v1.3.0** | **EffectCraft** | `.ecproj`, `.ecprojx`, `.ectemplate`, `.ecpreset`, `.aep`, `.aepx` | 5-keyframe VFX timeline preview, composition & layer info |
+| **v1.4.0** | **SolidCraft** | `.sc`, `.step`, `.stp`, `.iges`, `.igs`, `.stl`, `.3mf` | 4-view GPU 3D snapshots (`iso`/`front`/`top`/`right`), mass/volume/topology info |
 
 ## Screenshots
 
@@ -54,6 +55,11 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 ![EffectCraft Frames](docs/screenshots/effectcraft-frames.jpg)
 ![EffectCraft Info](docs/screenshots/effectcraft-info.jpg)
 ![EffectCraft App](docs/screenshots/effectcraft-app.jpg)
+
+### SolidCraft (`v1.4.0`)
+![SolidCraft 3D View](docs/screenshots/solidcraft-3d.jpg)
+![SolidCraft Info](docs/screenshots/solidcraft-info.jpg)
+![SolidCraft App](docs/screenshots/solidcraft-app.jpg)
 
 ### FilmCraft (`v0.7.0`)
 ![FilmCraft Player](docs/screenshots/filmcraft-player.jpg)

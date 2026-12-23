@@ -12,6 +12,7 @@ import {
   LIGHTCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
+  SOLIDCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
   VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
@@ -28,6 +29,7 @@ export {
   LIGHTCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
+  SOLIDCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
   VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
@@ -46,6 +48,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...CADCRAFT_EXTENSIONS,
   ...LIGHTCRAFT_EXTENSIONS,
   ...EFFECTCRAFT_EXTENSIONS,
+  ...SOLIDCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -591,5 +594,39 @@ export function discoverEffectCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["effectcraft.exe", "effectcraft"]
         : ["effectcraft"],
+  });
+}
+
+export function discoverSolidCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\SolidCraft\\solidcraft-cli.exe",
+            "C:\\Program Files (x86)\\SolidCraft\\solidcraft-cli.exe",
+          ]
+        : ["/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli", "/usr/local/bin/solidcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["solidcraft-cli.exe", "solidcraft-cli"]
+        : ["solidcraft-cli"],
+  });
+}
+
+export function discoverSolidCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\SolidCraft\\solidcraft.exe",
+            "C:\\Program Files (x86)\\SolidCraft\\solidcraft.exe",
+          ]
+        : ["/Applications/SolidCraft.app/Contents/MacOS/solidcraft", "/usr/local/bin/solidcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["solidcraft.exe", "solidcraft"]
+        : ["solidcraft"],
   });
 }

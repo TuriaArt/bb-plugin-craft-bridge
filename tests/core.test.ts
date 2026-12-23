@@ -21,6 +21,7 @@ import {
 } from "../src/adapters/filmcraft.ts";
 import { formatCadCraftSummary, parseCadCraftInfo } from "../src/adapters/cadcraft.ts";
 import { formatEffectCraftSummary, parseEffectCraftInfo } from "../src/adapters/effectcraft.ts";
+import { formatSolidCraftSummary, parseSolidCraftEval, solidCraftViewForPage } from "../src/adapters/solidcraft.ts";
 import { formatLightCraftSummary, parseLightCraftRenderOutput } from "../src/adapters/lightcraft.ts";
 import { formatDesignCraftSummary, parseDesignCraftInspect } from "../src/adapters/designcraft.ts";
 import { formatFigCraftSummary, parseFigCraftInfo } from "../src/adapters/figcraft.ts";
@@ -258,7 +259,27 @@ describe("registry", () => {
       const ecAdapter = registry.getAdapterForPath(`C:\\vfx\\intro.${ext}`);
       assert.equal(ecAdapter?.id, "effectcraft");
     }
+    for (const ext of ["sc", "step", "stp", "iges", "igs", "stl", "3mf"]) {
+      const scAdapter = registry.getAdapterForPath(`C:\\3d\\part.${ext}`);
+      assert.equal(scAdapter?.id, "solidcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("solidcraft helpers", () => {
+  it("parses solidcraft-cli eval JSON, maps view pages, and formats summary", () => {
+    const info = parseSolidCraftEval(
+      '{"body_count":2,"bodies":[{"name":"Plate"},{"name":"Boss"}],"timeline":[{},{}],"total":{"volume_mm3":34454.8,"area_mm2":8959.2,"mass_g":44.45,"faces":9,"edges":15,"vertices":10}}',
+    );
+    assert.equal(info.bodyCount, 2);
+    assert.equal(info.featureCount, 2);
+    assert.deepEqual(info.bodyNames, ["Plate", "Boss"]);
+    assert.equal(solidCraftViewForPage(1), "iso");
+    assert.equal(solidCraftViewForPage(3), "top");
+    const summary = formatSolidCraftSummary(info);
+    assert.ok(summary.includes("Bodies (2): Plate, Boss"));
+    assert.ok(summary.includes("44.45 g"));
   });
 });
 

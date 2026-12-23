@@ -136,6 +136,10 @@ const L = IS_RU
       loadingEffect: "Рендерю кадр через EffectCraft...",
       effectTab: "Кадры",
       effectMeta: (layers: number, comps: number) => `${comps} комп. · ${layers} сл.`,
+      openSolidApp: "Открыть в SolidCraft",
+      loadingSolid: "Рендерю 3D-вид через SolidCraft...",
+      solidTab: "3D-виды",
+      solidMeta: (bodies: number, features: number) => `${bodies} тел · ${features} опер.`,
     }
   : {
       pages: "Pages",
@@ -265,6 +269,10 @@ const L = IS_RU
       loadingEffect: "Rendering frame with EffectCraft...",
       effectTab: "Frames",
       effectMeta: (layers: number, comps: number) => `${comps} comps · ${layers} layers`,
+      openSolidApp: "Open in SolidCraft",
+      loadingSolid: "Rendering 3D view with SolidCraft...",
+      solidTab: "3D Views",
+      solidMeta: (bodies: number, features: number) => `${bodies} bodies · ${features} features`,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -272,7 +280,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft" | "lightcraft" | "effectcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft" | "lightcraft" | "effectcraft" | "solidcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -418,56 +426,63 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isEffect =
     info?.adapterId === "effectcraft" ||
     /\.(ecproj|ecprojx|ectemplate|ecpreset|aep|aepx)$/i.test(path);
-  const openAppLabel = isEffect
-    ? L.openEffectApp
-    : isLight
-      ? L.openLightApp
-      : isCad
-        ? L.openCadApp
-        : isDesign
-          ? L.openDesignApp
-          : isFig
-            ? L.openFigApp
-            : isVector
-              ? L.openVectorApp
-              : isVideo
-                ? L.openVideoApp
-                : isPhoto
-                  ? L.openPhotoApp
-                  : isAudio
-                    ? L.openAudioApp
-                    : isDeck
-                      ? L.openDeckApp
-                      : isGrid
-                        ? L.openGridApp
-                        : isPdf
-                          ? L.openPdfApp
-                          : L.openApp;
-  const loadingLabel = isEffect
-    ? L.loadingEffect
-    : isLight
-      ? L.loadingLight
-      : isCad
-        ? L.loadingCad
-        : isDesign
-          ? L.loadingDesign
-          : isFig
-            ? L.loadingFig
-            : isVector
-              ? L.loadingVector
-              : isVideo
-                ? L.loadingVideo
-                : isPhoto
-                  ? L.loadingPhoto
-                  : isAudio
-                    ? L.loadingAudio
-                    : isDeck
-                      ? L.loadingDeck
-                      : isGrid
-                        ? L.loadingGrid
-                        : isPdf
-                          ? L.loadingPdf
-                          : L.loading;
+  const isSolid =
+    info?.adapterId === "solidcraft" ||
+    /\.(sc|step|stp|iges|igs|stl|3mf)$/i.test(path);
+  const openAppLabel = isSolid
+    ? L.openSolidApp
+    : isEffect
+      ? L.openEffectApp
+      : isLight
+        ? L.openLightApp
+        : isCad
+          ? L.openCadApp
+          : isDesign
+            ? L.openDesignApp
+            : isFig
+              ? L.openFigApp
+              : isVector
+                ? L.openVectorApp
+                : isVideo
+                  ? L.openVideoApp
+                  : isPhoto
+                    ? L.openPhotoApp
+                    : isAudio
+                      ? L.openAudioApp
+                      : isDeck
+                        ? L.openDeckApp
+                        : isGrid
+                          ? L.openGridApp
+                          : isPdf
+                            ? L.openPdfApp
+                            : L.openApp;
+  const loadingLabel = isSolid
+    ? L.loadingSolid
+    : isEffect
+      ? L.loadingEffect
+      : isLight
+        ? L.loadingLight
+        : isCad
+          ? L.loadingCad
+          : isDesign
+            ? L.loadingDesign
+            : isFig
+              ? L.loadingFig
+              : isVector
+                ? L.loadingVector
+                : isVideo
+                  ? L.loadingVideo
+                  : isPhoto
+                    ? L.loadingPhoto
+                    : isAudio
+                      ? L.loadingAudio
+                      : isDeck
+                        ? L.loadingDeck
+                        : isGrid
+                          ? L.loadingGrid
+                          : isPdf
+                            ? L.loadingPdf
+                            : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -1011,26 +1026,28 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isEffect
-              ? L.effectTab
-              : isLight || isCad || isFig || isVector
-                ? L.imageTab
-                : isVideo
-                  ? L.videoTab
-                  : isPhoto
-                    ? L.imageTab
-                    : isAudio
-                      ? L.audioTab
-                      : isDeck
-                        ? L.slidesTab
-                        : isGrid
-                          ? L.tableTab
-                          : L.pages}
+            {isSolid
+              ? L.solidTab
+              : isEffect
+                ? L.effectTab
+                : isLight || isCad || isFig || isVector
+                  ? L.imageTab
+                  : isVideo
+                    ? L.videoTab
+                    : isPhoto
+                      ? L.imageTab
+                      : isAudio
+                        ? L.audioTab
+                        : isDeck
+                          ? L.slidesTab
+                          : isGrid
+                            ? L.tableTab
+                            : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
-            {isEffect || isLight || isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
+            {isSolid || isEffect || isLight || isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && !isSolid && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -1121,7 +1138,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && (
+            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && !isLight && !isEffect && !isSolid && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -1161,7 +1178,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isEffect
+            {isSolid
+              ? L.solidMeta(info.words, info.paragraphs)
+              : isEffect
               ? L.effectMeta(info.words, info.paragraphs)
               : isLight
               ? info.words > 0 && info.paragraphs > 0

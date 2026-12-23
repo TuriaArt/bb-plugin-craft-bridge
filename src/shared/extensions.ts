@@ -88,3 +88,12 @@ export const EFFECTCRAFT_EXTENSIONS = [
   "aep",
   "aepx",
 ] as const;
+export const SOLIDCRAFT_EXTENSIONS = [
+  "sc",
+  "step",
+  "stp",
+  "iges",
+  "igs",
+  "stl",
+  "3mf",
+] as const;

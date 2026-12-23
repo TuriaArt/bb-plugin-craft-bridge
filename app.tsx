@@ -10,6 +10,7 @@ import {
   LIGHTCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
+  SOLIDCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
   VECTORCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
@@ -105,6 +106,13 @@ export default definePluginApp((app) => {
     id: "effectcraft",
     title: "Craft Bridge — EffectCraft",
     extensions: [...EFFECTCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "solidcraft",
+    title: "Craft Bridge — SolidCraft",
+    extensions: [...SOLIDCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });
