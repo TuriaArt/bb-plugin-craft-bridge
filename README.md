@@ -43,7 +43,21 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 ![DeckCraft App](docs/screenshots/deckcraft-app.png)
 
 ### GridCraft (`v0.3.0`)
+![GridCraft Table](docs/screenshots/gridcraft-table.jpg)
+![GridCraft Text](docs/screenshots/gridcraft-text.jpg)
 ![GridCraft App](docs/screenshots/gridcraft-app.png)
+
+### WordCraft (`v0.1.0`)
+![WordCraft Pages](docs/screenshots/wordcraft-pages.jpg)
+![WordCraft Text](docs/screenshots/wordcraft-text.jpg)
+![WordCraft Edit](docs/screenshots/wordcraft-edit.jpg)
+![WordCraft App](docs/screenshots/wordcraft-app.jpg)
+
+### PdfCraft (`v0.2.0`)
+![PdfCraft Pages](docs/screenshots/pdfcraft-pages.jpg)
+![PdfCraft Text](docs/screenshots/pdfcraft-text.jpg)
+![PdfCraft Edit](docs/screenshots/pdfcraft-edit.jpg)
+![PdfCraft App](docs/screenshots/pdfcraft-app.jpg)
 
 ## Requirements
 
