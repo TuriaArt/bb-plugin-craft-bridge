@@ -15,6 +15,7 @@ export function createDefaultAdapterToggles(): AdapterToggleMap {
     figcraft: true,
     designcraft: true,
     cadcraft: true,
+    lightcraft: true,
   };
 }
 

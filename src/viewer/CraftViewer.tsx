@@ -130,6 +130,8 @@ const L = IS_RU
       loadingCad: "Рендерю чертёж через CADCraft...",
       cadEntitiesCount: (n: number) => `${n} элем.`,
       cadLayersCount: (n: number) => `${n} сл.`,
+      openLightApp: "Открыть в LightCraft",
+      loadingLight: "Проявляю снимок через LightCraft...",
     }
   : {
       pages: "Pages",
@@ -253,6 +255,8 @@ const L = IS_RU
       loadingCad: "Rendering drawing with CADCraft...",
       cadEntitiesCount: (n: number) => `${n} entities`,
       cadLayersCount: (n: number) => `${n} layers`,
+      openLightApp: "Open in LightCraft",
+      loadingLight: "Developing photo with LightCraft...",
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -260,7 +264,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft" | "photocraft" | "filmcraft" | "vectorcraft" | "figcraft" | "designcraft" | "cadcraft" | "lightcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -400,48 +404,55 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isCad =
     info?.adapterId === "cadcraft" ||
     /\.(dwg|dwt)$/i.test(path);
-  const openAppLabel = isCad
-    ? L.openCadApp
-    : isDesign
-      ? L.openDesignApp
-      : isFig
-        ? L.openFigApp
-        : isVector
-          ? L.openVectorApp
-          : isVideo
-            ? L.openVideoApp
-            : isPhoto
-              ? L.openPhotoApp
-              : isAudio
-                ? L.openAudioApp
-                : isDeck
-                  ? L.openDeckApp
-                  : isGrid
-                    ? L.openGridApp
-                    : isPdf
-                      ? L.openPdfApp
-                      : L.openApp;
-  const loadingLabel = isCad
-    ? L.loadingCad
-    : isDesign
-      ? L.loadingDesign
-      : isFig
-        ? L.loadingFig
-        : isVector
-          ? L.loadingVector
-          : isVideo
-            ? L.loadingVideo
-            : isPhoto
-              ? L.loadingPhoto
-              : isAudio
-                ? L.loadingAudio
-                : isDeck
-                  ? L.loadingDeck
-                  : isGrid
-                    ? L.loadingGrid
-                    : isPdf
-                      ? L.loadingPdf
-                      : L.loading;
+  const isLight =
+    info?.adapterId === "lightcraft" ||
+    /\.(dng|cr2|cr3|nef|arw|raf|orf|rw2|pef|srw|avif|heic|heif|jxl|lcpreset)$/i.test(path);
+  const openAppLabel = isLight
+    ? L.openLightApp
+    : isCad
+      ? L.openCadApp
+      : isDesign
+        ? L.openDesignApp
+        : isFig
+          ? L.openFigApp
+          : isVector
+            ? L.openVectorApp
+            : isVideo
+              ? L.openVideoApp
+              : isPhoto
+                ? L.openPhotoApp
+                : isAudio
+                  ? L.openAudioApp
+                  : isDeck
+                    ? L.openDeckApp
+                    : isGrid
+                      ? L.openGridApp
+                      : isPdf
+                        ? L.openPdfApp
+                        : L.openApp;
+  const loadingLabel = isLight
+    ? L.loadingLight
+    : isCad
+      ? L.loadingCad
+      : isDesign
+        ? L.loadingDesign
+        : isFig
+          ? L.loadingFig
+          : isVector
+            ? L.loadingVector
+            : isVideo
+              ? L.loadingVideo
+              : isPhoto
+                ? L.loadingPhoto
+                : isAudio
+                  ? L.loadingAudio
+                  : isDeck
+                    ? L.loadingDeck
+                    : isGrid
+                      ? L.loadingGrid
+                      : isPdf
+                        ? L.loadingPdf
+                        : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -985,7 +996,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isCad || isFig || isVector
+            {isLight || isCad || isFig || isVector
               ? L.imageTab
               : isVideo
                 ? L.videoTab
@@ -1000,9 +1011,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
                         : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
-            {isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
+            {isLight || isCad || isFig || isVector || isDesign ? L.vectorInfoTab : isPhoto ? L.infoTab : L.text}
           </button>
-          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && (
+          {!isGrid && !isDeck && !isAudio && !isPhoto && !isVideo && !isVector && !isFig && !isDesign && !isCad && !isLight && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -1093,7 +1104,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && (
+            {!isPdf && !isDeck && !isPhoto && !isVector && !isFig && !isDesign && !isCad && !isLight && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -1133,7 +1144,11 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isCad
+            {isLight
+              ? info.words > 0 && info.paragraphs > 0
+                ? `${info.words} × ${info.paragraphs} px`
+                : `${(info.size / 1024).toFixed(1)} KB`
+              : isCad
               ? `${L.cadEntitiesCount(info.words)} · ${L.cadLayersCount(info.paragraphs)}`
               : isDesign
                 ? L.pagesCount(info.pages)
@@ -1396,14 +1411,21 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
                 src={`data:image/png;base64,${imageBase64}`}
                 alt={`${displayName} — page ${page}`}
                 style={{
-                  maxWidth: "100%",
+                  ...(isPhoto || isLight || isCad
+                    ? {
+                        width: `${Math.round((scale / 1.5) * 100)}%`,
+                        maxWidth: "none",
+                      }
+                    : {
+                        maxWidth: "100%",
+                      }),
                   height: "auto",
                   alignSelf: "flex-start",
                   borderRadius: 4,
                   boxShadow: "0 6px 24px rgba(0,0,0,0.35)",
-                  background: "#fff",
+                  background: isPhoto || isLight ? "transparent" : "#fff",
                   opacity: loading ? 0.65 : 1,
-                  transition: "opacity 120ms ease",
+                  transition: "opacity 120ms ease, width 120ms ease",
                 }}
               />
             ) : null}

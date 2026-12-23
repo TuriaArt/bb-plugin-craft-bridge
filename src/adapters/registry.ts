@@ -5,6 +5,7 @@ import { DesignCraftAdapter, type DesignCraftConfigProvider } from "./designcraf
 import { FigCraftAdapter, type FigCraftConfigProvider } from "./figcraft.ts";
 import { FilmCraftAdapter, type FilmCraftConfigProvider } from "./filmcraft.ts";
 import { GridCraftAdapter, type GridCraftConfigProvider } from "./gridcraft.ts";
+import { LightCraftAdapter, type LightCraftConfigProvider } from "./lightcraft.ts";
 import { PdfCraftAdapter, type PdfCraftConfigProvider } from "./pdfcraft.ts";
 import { PhotoCraftAdapter, type PhotoCraftConfigProvider } from "./photocraft.ts";
 import { SoundCraftAdapter, type SoundCraftConfigProvider } from "./soundcraft.ts";
@@ -50,6 +51,7 @@ export function createDefaultRegistry(
   figCraftConfig?: FigCraftConfigProvider,
   designCraftConfig?: DesignCraftConfigProvider,
   cadCraftConfig?: CadCraftConfigProvider,
+  lightCraftConfig?: LightCraftConfigProvider,
 ): CraftAdapterRegistry {
   return new CraftAdapterRegistry([
     new WordCraftAdapter(wordCraftConfig),
@@ -63,5 +65,6 @@ export function createDefaultRegistry(
     new FigCraftAdapter(figCraftConfig),
     new DesignCraftAdapter(designCraftConfig),
     new CadCraftAdapter(cadCraftConfig),
+    new LightCraftAdapter(lightCraftConfig),
   ]);
 }

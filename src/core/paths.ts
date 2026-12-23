@@ -8,6 +8,7 @@ import {
   FIGCRAFT_EXTENSIONS,
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
+  LIGHTCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
@@ -22,6 +23,7 @@ export {
   FIGCRAFT_EXTENSIONS,
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
+  LIGHTCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
@@ -40,6 +42,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...FIGCRAFT_EXTENSIONS,
   ...DESIGNCRAFT_EXTENSIONS,
   ...CADCRAFT_EXTENSIONS,
+  ...LIGHTCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -517,5 +520,39 @@ export function discoverCadCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["cadcraft.exe", "cadcraft"]
         : ["cadcraft"],
+  });
+}
+
+export function discoverLightCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\LightCraft\\lightcraft-cli.exe",
+            "C:\\Program Files (x86)\\LightCraft\\lightcraft-cli.exe",
+          ]
+        : ["/Applications/LightCraft.app/Contents/MacOS/lightcraft-cli", "/usr/local/bin/lightcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["lightcraft-cli.exe", "lightcraft-cli"]
+        : ["lightcraft-cli"],
+  });
+}
+
+export function discoverLightCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\LightCraft\\lightcraft.exe",
+            "C:\\Program Files (x86)\\LightCraft\\lightcraft.exe",
+          ]
+        : ["/Applications/LightCraft.app/Contents/MacOS/lightcraft", "/usr/local/bin/lightcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["lightcraft.exe", "lightcraft"]
+        : ["lightcraft"],
   });
 }

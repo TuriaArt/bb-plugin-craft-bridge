@@ -6,6 +6,7 @@ import {
   FIGCRAFT_EXTENSIONS,
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
+  LIGHTCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOUNDCRAFT_EXTENSIONS,
@@ -89,6 +90,13 @@ export default definePluginApp((app) => {
     id: "cadcraft",
     title: "Craft Bridge — CADCraft",
     extensions: [...CADCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "lightcraft",
+    title: "Craft Bridge — LightCraft",
+    extensions: [...LIGHTCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

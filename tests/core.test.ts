@@ -20,6 +20,7 @@ import {
   videoMimeForExtension,
 } from "../src/adapters/filmcraft.ts";
 import { formatCadCraftSummary, parseCadCraftInfo } from "../src/adapters/cadcraft.ts";
+import { formatLightCraftSummary, parseLightCraftRenderOutput } from "../src/adapters/lightcraft.ts";
 import { formatDesignCraftSummary, parseDesignCraftInspect } from "../src/adapters/designcraft.ts";
 import { formatFigCraftSummary, parseFigCraftInfo } from "../src/adapters/figcraft.ts";
 import { formatVectorCraftSummary, parseVectorCraftInfo } from "../src/adapters/vectorcraft.ts";
@@ -248,7 +249,25 @@ describe("registry", () => {
       const cadAdapter = registry.getAdapterForPath(`C:\\cad\\plan.${ext}`);
       assert.equal(cadAdapter?.id, "cadcraft");
     }
+    for (const ext of ["dng", "cr2", "cr3", "nef", "arw", "raf", "orf", "rw2", "pef", "srw", "avif", "heic", "heif", "jxl", "lcpreset"]) {
+      const lcAdapter = registry.getAdapterForPath(`C:\\raw\\shot.${ext}`);
+      assert.equal(lcAdapter?.id, "lightcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("lightcraft helpers", () => {
+  it("parses lightcraft-cli render JSON line and formats summary", () => {
+    const meta = parseLightCraftRenderOutput(
+      'lightcraft-cli: wrote out.png (320×180)\n{"height":180,"ms":1200,"path":"out.png","sidecars":["shot.xmp"],"width":320}',
+    );
+    assert.equal(meta.width, 320);
+    assert.equal(meta.height, 180);
+    assert.deepEqual(meta.sidecars, ["shot.xmp"]);
+    const summary = formatLightCraftSummary("shot.avif", "avif", 2048, meta);
+    assert.ok(summary.includes("320 × 180 px"));
+    assert.ok(summary.includes("shot.xmp"));
   });
 });
 

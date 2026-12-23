@@ -4,7 +4,7 @@ Local-first BB IDE plugin that bridges BB with your installed Craft desktop apps
 
 When an agent shares a file link in chat, click it to preview, inspect metadata, quote fragments or timecodes into the composer, make safe edits, or jump straight into the native Craft desktop app.
 
-## Supported Apps (11 Adapters)
+## Supported Apps (12 Adapters)
 
 | Version | Adapter | Extensions | Key Features |
 | :--- | :--- | :--- | :--- |
@@ -20,6 +20,7 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 | **v1.0.0** | **FigCraft** | `.figcraft`, `.fig`, `.sketch`, `.xd`, `.penpot`, `.jam` | Page PNG render, frame/node/style/variable info |
 | **v1.0.0** | **DesignCraft** | `.designcraft`, `.idml` | Multi-page layout PNG render, spreads/layers/styles info |
 | **v1.1.0** | **CADCraft** | `.dwg`, `.dwt` | CAD drawing PNG render, entity/layer/layout info |
+| **v1.2.0** | **LightCraft** | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw`, `.avif`, `.heic`, `.heif`, `.jxl`, `.lcpreset` | Camera RAW & next-gen photo PNG development, real CSS zoom fix (`PhotoCraft`/`LightCraft`/`CADCraft`) |
 
 ## Screenshots
 
@@ -42,6 +43,11 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 ![CADCraft Preview](docs/screenshots/cadcraft-preview.jpg)
 ![CADCraft Info](docs/screenshots/cadcraft-info.jpg)
 ![CADCraft App](docs/screenshots/cadcraft-app.png)
+
+### LightCraft (`v1.2.0`)
+![LightCraft Preview](docs/screenshots/lightcraft-preview.jpg)
+![LightCraft Info](docs/screenshots/lightcraft-info.jpg)
+![LightCraft App](docs/screenshots/lightcraft-app.jpg)
 
 ### FilmCraft (`v0.7.0`)
 ![FilmCraft Player](docs/screenshots/filmcraft-player.jpg)
