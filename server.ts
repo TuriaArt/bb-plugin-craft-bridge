@@ -18,7 +18,7 @@ const fileSourceSchema = z
   .strict();
 
 const adapterStatusSchema = z.object({
-  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft"]),
+  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft"]),
   label: z.string(),
   extensions: z.array(z.string()),
   cliPath: z.string().nullable(),
@@ -30,7 +30,7 @@ const adapterStatusSchema = z.object({
 const documentInfoSchema = z.object({
   path: z.string(),
   name: z.string(),
-  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft"]),
+  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft", "soundcraft"]),
   pages: z.number(),
   words: z.number(),
   paragraphs: z.number(),
@@ -191,6 +191,27 @@ export const rpcContract = defineRpcContract({
       error: z.string().optional(),
     }),
   },
+  craft_audio: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      format: z.string().optional(),
+      sampleRate: z.number().optional(),
+      channels: z.number().optional(),
+      sampleFormat: z.string().optional(),
+      seconds: z.number().optional(),
+      frames: z.number().optional(),
+      mimeType: z.string().optional(),
+      base64: z.string().optional(),
+      tooLarge: z.boolean().optional(),
+      isSession: z.boolean().optional(),
+      mtimeMs: z.number().optional(),
+      error: z.string().optional(),
+    }),
+  },
 });
 
 function errorMessage(err: unknown): string {
@@ -206,6 +227,8 @@ export default async function plugin(bb: BbPluginApi) {
   let gridcraftAppOverride: string | undefined;
   let deckcraftCliOverride: string | undefined;
   let deckcraftAppOverride: string | undefined;
+  let soundcraftCliOverride: string | undefined;
+  let soundcraftAppOverride: string | undefined;
 
   const registry = createDefaultRegistry(
     {
@@ -223,6 +246,10 @@ export default async function plugin(bb: BbPluginApi) {
     {
       getCliPath: () => deckcraftCliOverride,
       getAppPath: () => deckcraftAppOverride,
+    },
+    {
+      getCliPath: () => soundcraftCliOverride,
+      getAppPath: () => soundcraftAppOverride,
     },
   );
 
@@ -290,6 +317,18 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to deckcraft.exe if not installed in C:\\Program Files\\DeckCraft\\",
         default: "",
       },
+      soundcraftCliPath: {
+        type: "string",
+        label: "SoundCraft CLI path (optional)",
+        description: "Full path to soundcraft-cli.exe if not installed in C:\\Program Files\\SoundCraft\\",
+        default: "",
+      },
+      soundcraftAppPath: {
+        type: "string",
+        label: "SoundCraft app path (optional)",
+        description: "Full path to soundcraft.exe if not installed in C:\\Program Files\\SoundCraft\\",
+        default: "",
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
@@ -300,6 +339,8 @@ export default async function plugin(bb: BbPluginApi) {
       gridcraftAppPath: string;
       deckcraftCliPath: string;
       deckcraftAppPath: string;
+      soundcraftCliPath: string;
+      soundcraftAppPath: string;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
@@ -309,6 +350,8 @@ export default async function plugin(bb: BbPluginApi) {
       gridcraftAppOverride = values.gridcraftAppPath.trim() || undefined;
       deckcraftCliOverride = values.deckcraftCliPath.trim() || undefined;
       deckcraftAppOverride = values.deckcraftAppPath.trim() || undefined;
+      soundcraftCliOverride = values.soundcraftCliPath.trim() || undefined;
+      soundcraftAppOverride = values.soundcraftAppPath.trim() || undefined;
     };
     applySettings(await settings.get());
     settings.onChange((next) => applySettings(next));
@@ -316,7 +359,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft adapters ready)");
+  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft + SoundCraft ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({
@@ -441,6 +484,19 @@ export default async function plugin(bb: BbPluginApi) {
           maxRows,
           maxCols,
         });
+        return { ok: true, ...data };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_audio: async ({ path, source }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        if (!adapter.getAudioData) {
+          throw new Error(`Audio preview is not supported by ${adapter.label}.`);
+        }
+        const data = await adapter.getAudioData(cleanPath);
         return { ok: true, ...data };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };

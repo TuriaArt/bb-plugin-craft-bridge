@@ -3,6 +3,7 @@ import {
   DECKCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
+  SOUNDCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "./src/shared/extensions.ts";
 import { CraftViewer } from "./src/viewer/CraftViewer.tsx";
@@ -33,6 +34,13 @@ export default definePluginApp((app) => {
     id: "deckcraft",
     title: "Craft Bridge — DeckCraft",
     extensions: [...DECKCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "soundcraft",
+    title: "Craft Bridge — SoundCraft",
+    extensions: [...SOUNDCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

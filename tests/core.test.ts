@@ -11,6 +11,7 @@ import { locateDocument, type LocateSdk } from "../src/core/locate.ts";
 import { countLiteralOccurrences } from "../src/adapters/wordcraft.ts";
 import { buildPdfEditArgs, parsePdfCraftInfo } from "../src/adapters/pdfcraft.ts";
 import { formatDeckOutline, parseDeckCraftInfo } from "../src/adapters/deckcraft.ts";
+import { audioMimeForExtension, formatDuration, parseSoundCraftInfo } from "../src/adapters/soundcraft.ts";
 import { parseCsvRows, parseGridCraftInfo } from "../src/adapters/gridcraft.ts";
 import { createDefaultRegistry } from "../src/adapters/registry.ts";
 
@@ -207,7 +208,26 @@ describe("registry", () => {
       const deckAdapter = registry.getAdapterForPath(`C:\\docs\\slides.${ext}`);
       assert.equal(deckAdapter?.id, "deckcraft");
     }
+    for (const ext of ["wav", "mp3", "flac", "m4a", "ogg", "opus", "aac", "aiff", "scraft"]) {
+      const audioAdapter = registry.getAdapterForPath(`C:\\audio\\clip.${ext}`);
+      assert.equal(audioAdapter?.id, "soundcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("soundcraft helpers", () => {
+  it("parses soundcraft-cli info JSON and formats durations & MIME types", () => {
+    const info = parseSoundCraftInfo(
+      '{"format":"Wav","sample_rate":44100,"channels":2,"sample_format":"Int16","seconds":125.4,"frames":5530140}',
+    );
+    assert.equal(info.format, "Wav");
+    assert.equal(info.sampleRate, 44100);
+    assert.equal(info.channels, 2);
+    assert.equal(formatDuration(info.seconds), "2:05");
+    assert.equal(formatDuration(3661), "1:01:01");
+    assert.equal(audioMimeForExtension("mp3"), "audio/mpeg");
+    assert.equal(audioMimeForExtension("wav"), "audio/wav");
   });
 });
 

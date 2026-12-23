@@ -2,6 +2,7 @@ import { getExtension } from "../core/paths.ts";
 import { DeckCraftAdapter, type DeckCraftConfigProvider } from "./deckcraft.ts";
 import { GridCraftAdapter, type GridCraftConfigProvider } from "./gridcraft.ts";
 import { PdfCraftAdapter, type PdfCraftConfigProvider } from "./pdfcraft.ts";
+import { SoundCraftAdapter, type SoundCraftConfigProvider } from "./soundcraft.ts";
 import type { AdapterStatus, CraftAdapter } from "./types.ts";
 import { WordCraftAdapter, type WordCraftConfigProvider } from "./wordcraft.ts";
 
@@ -36,11 +37,13 @@ export function createDefaultRegistry(
   pdfCraftConfig?: PdfCraftConfigProvider,
   gridCraftConfig?: GridCraftConfigProvider,
   deckCraftConfig?: DeckCraftConfigProvider,
+  soundCraftConfig?: SoundCraftConfigProvider,
 ): CraftAdapterRegistry {
   return new CraftAdapterRegistry([
     new WordCraftAdapter(wordCraftConfig),
     new PdfCraftAdapter(pdfCraftConfig),
     new GridCraftAdapter(gridCraftConfig),
     new DeckCraftAdapter(deckCraftConfig),
+    new SoundCraftAdapter(soundCraftConfig),
   ]);
 }

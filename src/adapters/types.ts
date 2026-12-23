@@ -1,4 +1,4 @@
-export type CraftAdapterId = "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft";
+export type CraftAdapterId = "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft";
 
 export interface AdapterStatus {
   id: CraftAdapterId;
@@ -105,6 +105,20 @@ export interface SheetDataResponse {
   mtimeMs: number;
 }
 
+export interface AudioInfoResponse {
+  format: string;
+  sampleRate: number;
+  channels: number;
+  sampleFormat: string;
+  seconds: number;
+  frames: number;
+  mimeType: string;
+  base64?: string;
+  tooLarge: boolean;
+  isSession: boolean;
+  mtimeMs: number;
+}
+
 export interface CraftAdapter {
   readonly id: CraftAdapterId;
   readonly label: string;
@@ -117,5 +131,6 @@ export interface CraftAdapter {
   applyTextEdit(req: TextEditRequest): Promise<TextEditResponse>;
   applyPageEdit?(req: PageEditRequest): Promise<PageEditResponse>;
   getSheetData?(req: SheetDataRequest): Promise<SheetDataResponse>;
+  getAudioData?(filePath: string): Promise<AudioInfoResponse>;
   openExternal(filePath: string): Promise<{ ok: boolean; appPath: string }>;
 }

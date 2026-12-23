@@ -99,6 +99,13 @@ const L = IS_RU
       loadingDeck: "Рендерю слайд через DeckCraft...",
       slidesTab: "Слайды",
       slidesCount: (n: number) => `${n} слайд.`,
+      openAudioApp: "Открыть в SoundCraft",
+      loadingAudio: "Загружаю аудио через SoundCraft...",
+      audioTab: "Аудио",
+      audioTooLarge: "Файл больше 25 МБ — встроенный плеер пропущен. Нажмите «Открыть в SoundCraft».",
+      audioSessionHint: "Это проект-сессия SoundCraft (.scraft). Нажмите «Открыть в SoundCraft» для работы.",
+      insertTimecode: "⏱ Таймкод в заметку",
+      timecodeAdded: (tc: string) => `Таймкод ${tc} добавлен в замечание`,
     }
   : {
       pages: "Pages",
@@ -191,6 +198,13 @@ const L = IS_RU
       loadingDeck: "Rendering slide with DeckCraft...",
       slidesTab: "Slides",
       slidesCount: (n: number) => `${n} slide${n === 1 ? "" : "s"}`,
+      openAudioApp: "Open in SoundCraft",
+      loadingAudio: "Loading audio with SoundCraft...",
+      audioTab: "Audio",
+      audioTooLarge: "File exceeds 25 MB — inline player skipped. Click Open in SoundCraft.",
+      audioSessionHint: "This is a SoundCraft session (.scraft). Click Open in SoundCraft to edit.",
+      insertTimecode: "⏱ Timecode to note",
+      timecodeAdded: (tc: string) => `Added timecode ${tc} to note`,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -198,7 +212,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft" | "soundcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -277,6 +291,18 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   } | null>(null);
   const [selectedSheet, setSelectedSheet] = useState<string | undefined>(undefined);
   const [showFormulas, setShowFormulas] = useState(false);
+  const [audioData, setAudioData] = useState<{
+    format: string;
+    sampleRate: number;
+    channels: number;
+    sampleFormat: string;
+    seconds: number;
+    mimeType: string;
+    base64?: string;
+    tooLarge: boolean;
+    isSession: boolean;
+  } | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const collectIdRef = useRef(1);
   const lastMtimeRef = useRef<number | null>(null);
@@ -289,20 +315,27 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     info?.adapterId === "gridcraft" || /\.(xlsx|xls|csv|tsv|ods)$/i.test(path);
   const isDeck =
     info?.adapterId === "deckcraft" || /\.(pptx|deckcraft)$/i.test(path);
-  const openAppLabel = isDeck
-    ? L.openDeckApp
-    : isGrid
-      ? L.openGridApp
-      : isPdf
-        ? L.openPdfApp
-        : L.openApp;
-  const loadingLabel = isDeck
-    ? L.loadingDeck
-    : isGrid
-      ? L.loadingGrid
-      : isPdf
-        ? L.loadingPdf
-        : L.loading;
+  const isAudio =
+    info?.adapterId === "soundcraft" ||
+    /\.(wav|mp3|flac|m4a|ogg|opus|aac|aiff|scraft)$/i.test(path);
+  const openAppLabel = isAudio
+    ? L.openAudioApp
+    : isDeck
+      ? L.openDeckApp
+      : isGrid
+        ? L.openGridApp
+        : isPdf
+          ? L.openPdfApp
+          : L.openApp;
+  const loadingLabel = isAudio
+    ? L.loadingAudio
+    : isDeck
+      ? L.loadingDeck
+      : isGrid
+        ? L.loadingGrid
+        : isPdf
+          ? L.loadingPdf
+          : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -391,6 +424,37 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     [path, rpc, sourcePayload],
   );
 
+  const loadAudio = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await rpc.call("craft_audio", {
+        path,
+        ...(sourcePayload ? { source: sourcePayload } : {}),
+      });
+      if (!res.ok) {
+        setError(res.error ?? "Failed to load audio.");
+        return;
+      }
+      setAudioData({
+        format: res.format ?? "Audio",
+        sampleRate: res.sampleRate ?? 0,
+        channels: res.channels ?? 0,
+        sampleFormat: res.sampleFormat ?? "",
+        seconds: res.seconds ?? 0,
+        mimeType: res.mimeType ?? "audio/wav",
+        base64: res.base64,
+        tooLarge: res.tooLarge === true,
+        isSession: res.isSession === true,
+      });
+      if (typeof res.mtimeMs === "number") lastMtimeRef.current = res.mtimeMs;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [path, rpc, sourcePayload]);
+
   const loadText = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -421,6 +485,8 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       const clampedPage = Math.min(page, Math.max(1, latest.pages));
       if (tab === "text") {
         await loadText();
+      } else if (isAudio) {
+        await loadAudio();
       } else if (isGrid) {
         await loadSheet(selectedSheet, showFormulas);
       } else {
@@ -430,7 +496,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       setError(err instanceof Error ? err.message : String(err));
       setLoading(false);
     }
-  }, [isGrid, loadInfo, loadPage, loadSheet, loadText, markup, page, scale, selectedSheet, showFormulas, tab]);
+  }, [isAudio, isGrid, loadAudio, loadInfo, loadPage, loadSheet, loadText, markup, page, scale, selectedSheet, showFormulas, tab]);
 
   // Initial load on path change
   useEffect(() => {
@@ -438,6 +504,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     setInfo(null);
     setImageBase64(null);
     setSheetData(null);
+    setAudioData(null);
     setSelectedSheet(undefined);
     setShowFormulas(false);
     setTextContent("");
@@ -450,7 +517,12 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     void (async () => {
       try {
         const latest = await loadInfo();
-        if (latest.adapterId === "gridcraft" || /\.(xlsx|xls|csv|tsv|ods)$/i.test(path)) {
+        if (
+          latest.adapterId === "soundcraft" ||
+          /\.(wav|mp3|flac|m4a|ogg|opus|aac|aiff|scraft)$/i.test(path)
+        ) {
+          await loadAudio();
+        } else if (latest.adapterId === "gridcraft" || /\.(xlsx|xls|csv|tsv|ods)$/i.test(path)) {
           await loadSheet(undefined, false);
         } else {
           await loadPage(1, scale, markup);
@@ -467,7 +539,9 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   useEffect(() => {
     if (!info) return;
     if (tab === "pages") {
-      if (isGrid) {
+      if (isAudio) {
+        void loadAudio();
+      } else if (isGrid) {
         void loadSheet(selectedSheet, showFormulas);
       } else {
         void loadPage(page, scale, markup);
@@ -760,12 +834,12 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isDeck ? L.slidesTab : isGrid ? L.tableTab : L.pages}
+            {isAudio ? L.audioTab : isDeck ? L.slidesTab : isGrid ? L.tableTab : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
             {L.text}
           </button>
-          {!isGrid && !isDeck && (
+          {!isGrid && !isDeck && !isAudio && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -784,7 +858,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
           </button>
         )}
 
-        {tab === "pages" && !isGrid && (
+        {tab === "pages" && !isGrid && !isAudio && (
           <>
             <button
               type="button"
@@ -896,13 +970,17 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isDeck
-              ? L.slidesCount(info.pages)
-              : isGrid
-                ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
-                : isPdf
-                  ? L.pagesCount(info.pages)
-                  : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
+            {isAudio
+              ? audioData
+                ? `${audioData.format}${audioData.seconds > 0 ? ` · ${Math.floor(audioData.seconds / 60)}:${String(Math.floor(audioData.seconds % 60)).padStart(2, "0")}` : ""}${audioData.sampleRate > 0 ? ` · ${(audioData.sampleRate / 1000).toFixed(1)} kHz` : ""}${audioData.channels > 0 ? ` · ${audioData.channels} ch` : ""}`
+                : ""
+              : isDeck
+                ? L.slidesCount(info.pages)
+                : isGrid
+                  ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
+                  : isPdf
+                    ? L.pagesCount(info.pages)
+                    : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
             {info.readOnly ? ` · ${L.readOnly}` : ""}
           </span>
         )}
@@ -932,6 +1010,62 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
 
       {/* Main viewport */}
       <div style={{ flex: 1, overflow: "auto", padding: 12 }}>
+        {tab === "pages" && isAudio && (
+          <div
+            style={{
+              maxWidth: 560,
+              margin: "24px auto",
+              padding: 20,
+              borderRadius: 10,
+              border: "1px solid var(--border, rgba(128,128,128,0.25))",
+              background: "var(--card, rgba(128,128,128,0.06))",
+              display: "flex",
+              flexDirection: "column",
+              gap: 14,
+            }}
+          >
+            <div style={{ fontWeight: 600, fontSize: 15 }}>{displayName}</div>
+            {loading && !audioData ? (
+              <div style={{ opacity: 0.7 }}>{loadingLabel}</div>
+            ) : audioData?.isSession ? (
+              <div style={{ fontSize: 12, opacity: 0.85 }}>{L.audioSessionHint}</div>
+            ) : audioData?.tooLarge ? (
+              <div style={{ fontSize: 12, opacity: 0.85 }}>{L.audioTooLarge}</div>
+            ) : audioData?.base64 ? (
+              <>
+                <audio
+                  ref={audioRef}
+                  controls
+                  style={{ width: "100%" }}
+                  src={`data:${audioData.mimeType};base64,${audioData.base64}`}
+                />
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                  <button
+                    type="button"
+                    style={btnStyle(false)}
+                    onClick={() => {
+                      const sec = audioRef.current?.currentTime ?? 0;
+                      const m = Math.floor(sec / 60);
+                      const s = Math.floor(sec % 60);
+                      const tc = `${m}:${String(s).padStart(2, "0")}`;
+                      setNote((prev) => (prev ? `${prev} [${tc}] ` : `[${tc}] `));
+                      showNotice(L.timecodeAdded(tc));
+                    }}
+                  >
+                    {L.insertTimecode}
+                  </button>
+                  <span style={{ fontSize: 11, opacity: 0.7 }}>
+                    {audioData.format}
+                    {audioData.sampleFormat ? ` · ${audioData.sampleFormat}` : ""}
+                    {audioData.sampleRate > 0 ? ` · ${audioData.sampleRate} Hz` : ""}
+                    {audioData.channels > 0 ? ` · ${audioData.channels} ch` : ""}
+                  </span>
+                </div>
+              </>
+            ) : null}
+          </div>
+        )}
+
         {tab === "pages" && isGrid && (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {sheetData && sheetData.sheets.length > 1 && (
@@ -1017,7 +1151,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
           </div>
         )}
 
-        {tab === "pages" && !isGrid && (
+        {tab === "pages" && !isGrid && !isAudio && (
           <div style={{ display: "flex", justifyContent: "center", minHeight: "100%" }}>
             {loading && !imageBase64 ? (
               <div style={{ padding: 32, opacity: 0.7 }}>{loadingLabel}</div>

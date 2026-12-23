@@ -5,15 +5,23 @@ import {
   DECKCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
+  SOUNDCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "../shared/extensions.ts";
 
-export { DECKCRAFT_EXTENSIONS, GRIDCRAFT_EXTENSIONS, PDFCRAFT_EXTENSIONS, WORDCRAFT_EXTENSIONS };
+export {
+  DECKCRAFT_EXTENSIONS,
+  GRIDCRAFT_EXTENSIONS,
+  PDFCRAFT_EXTENSIONS,
+  SOUNDCRAFT_EXTENSIONS,
+  WORDCRAFT_EXTENSIONS,
+};
 export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...WORDCRAFT_EXTENSIONS,
   ...PDFCRAFT_EXTENSIONS,
   ...GRIDCRAFT_EXTENSIONS,
   ...DECKCRAFT_EXTENSIONS,
+  ...SOUNDCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -253,5 +261,39 @@ export function discoverDeckCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["deckcraft.exe", "deckcraft"]
         : ["deckcraft"],
+  });
+}
+
+export function discoverSoundCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\SoundCraft\\soundcraft-cli.exe",
+            "C:\\Program Files (x86)\\SoundCraft\\soundcraft-cli.exe",
+          ]
+        : ["/Applications/SoundCraft.app/Contents/MacOS/soundcraft-cli", "/usr/local/bin/soundcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["soundcraft-cli.exe", "soundcraft-cli"]
+        : ["soundcraft-cli"],
+  });
+}
+
+export function discoverSoundCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\SoundCraft\\soundcraft.exe",
+            "C:\\Program Files (x86)\\SoundCraft\\soundcraft.exe",
+          ]
+        : ["/Applications/SoundCraft.app/Contents/MacOS/soundcraft", "/usr/local/bin/soundcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["soundcraft.exe", "soundcraft"]
+        : ["soundcraft"],
   });
 }
