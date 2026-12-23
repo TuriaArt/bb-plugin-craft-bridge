@@ -10,6 +10,7 @@ import {
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   LIGHTCRAFT_EXTENSIONS,
+  MATERIALCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOLIDCRAFT_EXTENSIONS,
@@ -27,6 +28,7 @@ export {
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   LIGHTCRAFT_EXTENSIONS,
+  MATERIALCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOLIDCRAFT_EXTENSIONS,
@@ -49,6 +51,7 @@ export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...LIGHTCRAFT_EXTENSIONS,
   ...EFFECTCRAFT_EXTENSIONS,
   ...SOLIDCRAFT_EXTENSIONS,
+  ...MATERIALCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -628,5 +631,39 @@ export function discoverSolidCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["solidcraft.exe", "solidcraft"]
         : ["solidcraft"],
+  });
+}
+
+export function discoverMaterialCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\MaterialCraft\\materialcraft-cli.exe",
+            "C:\\Program Files (x86)\\MaterialCraft\\materialcraft-cli.exe",
+          ]
+        : ["/Applications/MaterialCraft.app/Contents/MacOS/materialcraft-cli", "/usr/local/bin/materialcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["materialcraft-cli.exe", "materialcraft-cli"]
+        : ["materialcraft-cli"],
+  });
+}
+
+export function discoverMaterialCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\MaterialCraft\\materialcraft.exe",
+            "C:\\Program Files (x86)\\MaterialCraft\\materialcraft.exe",
+          ]
+        : ["/Applications/MaterialCraft.app/Contents/MacOS/materialcraft", "/usr/local/bin/materialcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["materialcraft.exe", "materialcraft"]
+        : ["materialcraft"],
   });
 }

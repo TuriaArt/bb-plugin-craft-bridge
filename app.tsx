@@ -8,6 +8,7 @@ import {
   FILMCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   LIGHTCRAFT_EXTENSIONS,
+  MATERIALCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   PHOTOCRAFT_EXTENSIONS,
   SOLIDCRAFT_EXTENSIONS,
@@ -113,6 +114,13 @@ export default definePluginApp((app) => {
     id: "solidcraft",
     title: "Craft Bridge — SolidCraft",
     extensions: [...SOLIDCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "materialcraft",
+    title: "Craft Bridge — MaterialCraft",
+    extensions: [...MATERIALCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

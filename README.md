@@ -4,7 +4,7 @@ Local-first BB IDE plugin that bridges BB with your installed Craft desktop apps
 
 When an agent shares a file link in chat, click it to preview, inspect metadata, quote fragments or timecodes into the composer, make safe edits, or jump straight into the native Craft desktop app.
 
-## Supported Apps (14 Adapters)
+## Supported Apps (15 Adapters)
 
 | Version | Adapter | Extensions | Key Features |
 | :--- | :--- | :--- | :--- |
@@ -23,6 +23,7 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 | **v1.2.0** | **LightCraft** | `.dng`, `.cr2`, `.cr3`, `.nef`, `.arw`, `.raf`, `.orf`, `.rw2`, `.pef`, `.srw`, `.avif`, `.heic`, `.heif`, `.jxl`, `.lcpreset` | Camera RAW & next-gen photo PNG development, real CSS zoom fix (`PhotoCraft`/`LightCraft`/`CADCraft`) |
 | **v1.3.0** | **EffectCraft** | `.ecproj`, `.ecprojx`, `.ectemplate`, `.ecpreset`, `.aep`, `.aepx` | 5-keyframe VFX timeline preview, composition & layer info |
 | **v1.4.0** | **SolidCraft** | `.sc`, `.step`, `.stp`, `.iges`, `.igs`, `.stl`, `.3mf` | 4-view GPU 3D snapshots (`iso`/`front`/`top`/`right`), mass/volume/topology info |
+| **v1.5.0** | **MaterialCraft** | `.mcmat`, `.mcraft`, `.sbs`, `.sbsar` | 4-scene 3D PBR material previews (`material_ball`/`sphere`/`rounded_cube`/`torus`), no GPU needed |
 
 ## Screenshots
 
@@ -60,6 +61,11 @@ When an agent shares a file link in chat, click it to preview, inspect metadata,
 ![SolidCraft 3D View](docs/screenshots/solidcraft-3d.jpg)
 ![SolidCraft Info](docs/screenshots/solidcraft-info.jpg)
 ![SolidCraft App](docs/screenshots/solidcraft-app.jpg)
+
+### MaterialCraft (`v1.5.0`)
+![MaterialCraft 3D Ball](docs/screenshots/materialcraft-3d.jpg)
+![MaterialCraft Info](docs/screenshots/materialcraft-info.jpg)
+![MaterialCraft App](docs/screenshots/materialcraft-app.jpg)
 
 ### FilmCraft (`v0.7.0`)
 ![FilmCraft Player](docs/screenshots/filmcraft-player.jpg)

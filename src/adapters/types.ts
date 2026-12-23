@@ -12,7 +12,8 @@ export type CraftAdapterId =
   | "cadcraft"
   | "lightcraft"
   | "effectcraft"
-  | "solidcraft";
+  | "solidcraft"
+  | "materialcraft";
 
 export interface AdapterStatus {
   id: CraftAdapterId;

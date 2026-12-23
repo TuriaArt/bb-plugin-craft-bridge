@@ -7,6 +7,7 @@ import { FigCraftAdapter, type FigCraftConfigProvider } from "./figcraft.ts";
 import { FilmCraftAdapter, type FilmCraftConfigProvider } from "./filmcraft.ts";
 import { GridCraftAdapter, type GridCraftConfigProvider } from "./gridcraft.ts";
 import { LightCraftAdapter, type LightCraftConfigProvider } from "./lightcraft.ts";
+import { MaterialCraftAdapter, type MaterialCraftConfigProvider } from "./materialcraft.ts";
 import { PdfCraftAdapter, type PdfCraftConfigProvider } from "./pdfcraft.ts";
 import { PhotoCraftAdapter, type PhotoCraftConfigProvider } from "./photocraft.ts";
 import { SolidCraftAdapter, type SolidCraftConfigProvider } from "./solidcraft.ts";
@@ -56,6 +57,7 @@ export function createDefaultRegistry(
   lightCraftConfig?: LightCraftConfigProvider,
   effectCraftConfig?: EffectCraftConfigProvider,
   solidCraftConfig?: SolidCraftConfigProvider,
+  materialCraftConfig?: MaterialCraftConfigProvider,
 ): CraftAdapterRegistry {
   return new CraftAdapterRegistry([
     new WordCraftAdapter(wordCraftConfig),
@@ -72,5 +74,6 @@ export function createDefaultRegistry(
     new LightCraftAdapter(lightCraftConfig),
     new EffectCraftAdapter(effectCraftConfig),
     new SolidCraftAdapter(solidCraftConfig),
+    new MaterialCraftAdapter(materialCraftConfig),
   ]);
 }

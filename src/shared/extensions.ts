@@ -97,3 +97,4 @@ export const SOLIDCRAFT_EXTENSIONS = [
   "stl",
   "3mf",
 ] as const;
+export const MATERIALCRAFT_EXTENSIONS = ["mcmat", "mcraft", "sbs", "sbsar"] as const;

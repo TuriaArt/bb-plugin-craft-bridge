@@ -21,6 +21,7 @@ import {
 } from "../src/adapters/filmcraft.ts";
 import { formatCadCraftSummary, parseCadCraftInfo } from "../src/adapters/cadcraft.ts";
 import { formatEffectCraftSummary, parseEffectCraftInfo } from "../src/adapters/effectcraft.ts";
+import { formatMaterialCraftSummary, materialCraftSceneForPage, parseMaterialCraftInfo } from "../src/adapters/materialcraft.ts";
 import { formatSolidCraftSummary, parseSolidCraftEval, solidCraftViewForPage } from "../src/adapters/solidcraft.ts";
 import { formatLightCraftSummary, parseLightCraftRenderOutput } from "../src/adapters/lightcraft.ts";
 import { formatDesignCraftSummary, parseDesignCraftInspect } from "../src/adapters/designcraft.ts";
@@ -263,7 +264,26 @@ describe("registry", () => {
       const scAdapter = registry.getAdapterForPath(`C:\\3d\\part.${ext}`);
       assert.equal(scAdapter?.id, "solidcraft");
     }
+    for (const ext of ["mcmat", "mcraft", "sbs", "sbsar"]) {
+      const mcAdapter = registry.getAdapterForPath(`C:\\mat\\brick.${ext}`);
+      assert.equal(mcAdapter?.id, "materialcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("materialcraft helpers", () => {
+  it("parses materialcraft-cli info JSON, maps scene pages, and formats summary", () => {
+    const info = parseMaterialCraftInfo(
+      '{"cookMs":28.2,"documents":[{"active":true,"name":"Brick PBR","graphs":[{"name":"Brick"}]}]}',
+    );
+    assert.equal(info.name, "Brick PBR");
+    assert.deepEqual(info.graphNames, ["Brick"]);
+    assert.equal(materialCraftSceneForPage(1), "material_ball");
+    assert.equal(materialCraftSceneForPage(4), "torus");
+    const summary = formatMaterialCraftSummary(info);
+    assert.ok(summary.includes("Brick PBR"));
+    assert.ok(summary.includes("28.2 ms"));
   });
 });
 
