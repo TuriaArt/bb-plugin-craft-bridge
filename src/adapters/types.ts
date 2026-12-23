@@ -1,4 +1,4 @@
-export type CraftAdapterId = "wordcraft" | "pdfcraft" | "gridcraft";
+export type CraftAdapterId = "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft";
 
 export interface AdapterStatus {
   id: CraftAdapterId;

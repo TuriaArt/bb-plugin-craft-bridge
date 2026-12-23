@@ -95,6 +95,10 @@ const L = IS_RU
       cellsCount: (n: number) => `${n} яч.`,
       truncatedHint: (maxR: number, maxC: number) =>
         `Показаны первые ${maxR} строк и ${maxC} столбцов. Для полной таблицы нажмите «Открыть в GridCraft».`,
+      openDeckApp: "Открыть в DeckCraft",
+      loadingDeck: "Рендерю слайд через DeckCraft...",
+      slidesTab: "Слайды",
+      slidesCount: (n: number) => `${n} слайд.`,
     }
   : {
       pages: "Pages",
@@ -183,6 +187,10 @@ const L = IS_RU
       cellsCount: (n: number) => `${n} cells`,
       truncatedHint: (maxR: number, maxC: number) =>
         `Showing first ${maxR} rows and ${maxC} columns. Click Open in GridCraft for the full spreadsheet.`,
+      openDeckApp: "Open in DeckCraft",
+      loadingDeck: "Rendering slide with DeckCraft...",
+      slidesTab: "Slides",
+      slidesCount: (n: number) => `${n} slide${n === 1 ? "" : "s"}`,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -190,7 +198,7 @@ const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
 interface DocInfo {
   path: string;
   name: string;
-  adapterId: "wordcraft" | "pdfcraft" | "gridcraft";
+  adapterId: "wordcraft" | "pdfcraft" | "gridcraft" | "deckcraft";
   pages: number;
   words: number;
   paragraphs: number;
@@ -279,8 +287,22 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const isPdf = info?.adapterId === "pdfcraft" || /\.pdf$/i.test(path);
   const isGrid =
     info?.adapterId === "gridcraft" || /\.(xlsx|xls|csv|tsv|ods)$/i.test(path);
-  const openAppLabel = isGrid ? L.openGridApp : isPdf ? L.openPdfApp : L.openApp;
-  const loadingLabel = isGrid ? L.loadingGrid : isPdf ? L.loadingPdf : L.loading;
+  const isDeck =
+    info?.adapterId === "deckcraft" || /\.(pptx|deckcraft)$/i.test(path);
+  const openAppLabel = isDeck
+    ? L.openDeckApp
+    : isGrid
+      ? L.openGridApp
+      : isPdf
+        ? L.openPdfApp
+        : L.openApp;
+  const loadingLabel = isDeck
+    ? L.loadingDeck
+    : isGrid
+      ? L.loadingGrid
+      : isPdf
+        ? L.loadingPdf
+        : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -738,12 +760,12 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {isGrid ? L.tableTab : L.pages}
+            {isDeck ? L.slidesTab : isGrid ? L.tableTab : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
             {L.text}
           </button>
-          {!isGrid && (
+          {!isGrid && !isDeck && (
             <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
               {L.edit}
             </button>
@@ -834,7 +856,7 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
             >
               +
             </button>
-            {!isPdf && (
+            {!isPdf && !isDeck && (
               <button
                 type="button"
                 title={L.markupTitle}
@@ -874,11 +896,13 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isGrid
-              ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
-              : isPdf
-                ? L.pagesCount(info.pages)
-                : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
+            {isDeck
+              ? L.slidesCount(info.pages)
+              : isGrid
+                ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
+                : isPdf
+                  ? L.pagesCount(info.pages)
+                  : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
             {info.readOnly ? ` · ${L.readOnly}` : ""}
           </span>
         )}

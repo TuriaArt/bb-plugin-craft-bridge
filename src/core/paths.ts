@@ -2,16 +2,18 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
 import {
+  DECKCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
 } from "../shared/extensions.ts";
 
-export { GRIDCRAFT_EXTENSIONS, PDFCRAFT_EXTENSIONS, WORDCRAFT_EXTENSIONS };
+export { DECKCRAFT_EXTENSIONS, GRIDCRAFT_EXTENSIONS, PDFCRAFT_EXTENSIONS, WORDCRAFT_EXTENSIONS };
 export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...WORDCRAFT_EXTENSIONS,
   ...PDFCRAFT_EXTENSIONS,
   ...GRIDCRAFT_EXTENSIONS,
+  ...DECKCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -217,5 +219,39 @@ export function discoverGridCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["gridcraft.exe", "gridcraft"]
         : ["gridcraft"],
+  });
+}
+
+export function discoverDeckCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\DeckCraft\\deckcraft-cli.exe",
+            "C:\\Program Files (x86)\\DeckCraft\\deckcraft-cli.exe",
+          ]
+        : ["/Applications/DeckCraft.app/Contents/MacOS/deckcraft-cli", "/usr/local/bin/deckcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["deckcraft-cli.exe", "deckcraft-cli"]
+        : ["deckcraft-cli"],
+  });
+}
+
+export function discoverDeckCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\DeckCraft\\deckcraft.exe",
+            "C:\\Program Files (x86)\\DeckCraft\\deckcraft.exe",
+          ]
+        : ["/Applications/DeckCraft.app/Contents/MacOS/deckcraft", "/usr/local/bin/deckcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["deckcraft.exe", "deckcraft"]
+        : ["deckcraft"],
   });
 }

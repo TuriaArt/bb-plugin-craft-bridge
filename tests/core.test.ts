@@ -10,6 +10,7 @@ import { RenderCache } from "../src/core/render-cache.ts";
 import { locateDocument, type LocateSdk } from "../src/core/locate.ts";
 import { countLiteralOccurrences } from "../src/adapters/wordcraft.ts";
 import { buildPdfEditArgs, parsePdfCraftInfo } from "../src/adapters/pdfcraft.ts";
+import { formatDeckOutline, parseDeckCraftInfo } from "../src/adapters/deckcraft.ts";
 import { parseCsvRows, parseGridCraftInfo } from "../src/adapters/gridcraft.ts";
 import { createDefaultRegistry } from "../src/adapters/registry.ts";
 
@@ -202,7 +203,25 @@ describe("registry", () => {
       const gridAdapter = registry.getAdapterForPath(`C:\\docs\\table.${ext}`);
       assert.equal(gridAdapter?.id, "gridcraft");
     }
+    for (const ext of ["pptx", "deckcraft"]) {
+      const deckAdapter = registry.getAdapterForPath(`C:\\docs\\slides.${ext}`);
+      assert.equal(deckAdapter?.id, "deckcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("deckcraft helpers", () => {
+  it("parses deckcraft-cli info JSON and formats slide outline", () => {
+    const info = parseDeckCraftInfo(
+      '{"slides": [{"index": 0, "title": "Intro", "layout": "Title", "notes": "Welcome", "shapes": 3}, {"index": 1, "title": "Demo", "layout": "Blank", "notes": "", "shapes": 5}]}',
+    );
+    assert.equal(info.slideCount, 2);
+    assert.equal(info.slides[0].title, "Intro");
+    const outline = formatDeckOutline(info.slides);
+    assert.ok(outline.includes("Slide 1: Intro (Title)"));
+    assert.ok(outline.includes("Notes: Welcome"));
+    assert.ok(outline.includes("Slide 2: Demo (Blank)"));
   });
 });
 

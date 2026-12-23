@@ -1,5 +1,6 @@
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 import {
+  DECKCRAFT_EXTENSIONS,
   GRIDCRAFT_EXTENSIONS,
   PDFCRAFT_EXTENSIONS,
   WORDCRAFT_EXTENSIONS,
@@ -25,6 +26,13 @@ export default definePluginApp((app) => {
     id: "gridcraft",
     title: "Craft Bridge — GridCraft",
     extensions: [...GRIDCRAFT_EXTENSIONS],
+    component: CraftViewer,
+  });
+
+  app.slots.fileOpener({
+    id: "deckcraft",
+    title: "Craft Bridge — DeckCraft",
+    extensions: [...DECKCRAFT_EXTENSIONS],
     component: CraftViewer,
   });
 });

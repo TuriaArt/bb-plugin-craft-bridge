@@ -18,7 +18,7 @@ const fileSourceSchema = z
   .strict();
 
 const adapterStatusSchema = z.object({
-  id: z.enum(["wordcraft", "pdfcraft", "gridcraft"]),
+  id: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft"]),
   label: z.string(),
   extensions: z.array(z.string()),
   cliPath: z.string().nullable(),
@@ -30,7 +30,7 @@ const adapterStatusSchema = z.object({
 const documentInfoSchema = z.object({
   path: z.string(),
   name: z.string(),
-  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft"]),
+  adapterId: z.enum(["wordcraft", "pdfcraft", "gridcraft", "deckcraft"]),
   pages: z.number(),
   words: z.number(),
   paragraphs: z.number(),
@@ -204,6 +204,8 @@ export default async function plugin(bb: BbPluginApi) {
   let pdfcraftAppOverride: string | undefined;
   let gridcraftCliOverride: string | undefined;
   let gridcraftAppOverride: string | undefined;
+  let deckcraftCliOverride: string | undefined;
+  let deckcraftAppOverride: string | undefined;
 
   const registry = createDefaultRegistry(
     {
@@ -217,6 +219,10 @@ export default async function plugin(bb: BbPluginApi) {
     {
       getCliPath: () => gridcraftCliOverride,
       getAppPath: () => gridcraftAppOverride,
+    },
+    {
+      getCliPath: () => deckcraftCliOverride,
+      getAppPath: () => deckcraftAppOverride,
     },
   );
 
@@ -272,6 +278,18 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to gridcraft.exe if not installed in C:\\Program Files\\GridCraft\\",
         default: "",
       },
+      deckcraftCliPath: {
+        type: "string",
+        label: "DeckCraft CLI path (optional)",
+        description: "Full path to deckcraft-cli.exe if not installed in C:\\Program Files\\DeckCraft\\",
+        default: "",
+      },
+      deckcraftAppPath: {
+        type: "string",
+        label: "DeckCraft app path (optional)",
+        description: "Full path to deckcraft.exe if not installed in C:\\Program Files\\DeckCraft\\",
+        default: "",
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
@@ -280,6 +298,8 @@ export default async function plugin(bb: BbPluginApi) {
       pdfcraftAppPath: string;
       gridcraftCliPath: string;
       gridcraftAppPath: string;
+      deckcraftCliPath: string;
+      deckcraftAppPath: string;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
@@ -287,6 +307,8 @@ export default async function plugin(bb: BbPluginApi) {
       pdfcraftAppOverride = values.pdfcraftAppPath.trim() || undefined;
       gridcraftCliOverride = values.gridcraftCliPath.trim() || undefined;
       gridcraftAppOverride = values.gridcraftAppPath.trim() || undefined;
+      deckcraftCliOverride = values.deckcraftCliPath.trim() || undefined;
+      deckcraftAppOverride = values.deckcraftAppPath.trim() || undefined;
     };
     applySettings(await settings.get());
     settings.onChange((next) => applySettings(next));
@@ -294,7 +316,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft adapters ready)");
+  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft + DeckCraft adapters ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({
