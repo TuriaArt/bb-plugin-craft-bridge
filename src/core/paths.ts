@@ -1,12 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, normalize, resolve } from "node:path";
-import { PDFCRAFT_EXTENSIONS, WORDCRAFT_EXTENSIONS } from "../shared/extensions.ts";
+import {
+  GRIDCRAFT_EXTENSIONS,
+  PDFCRAFT_EXTENSIONS,
+  WORDCRAFT_EXTENSIONS,
+} from "../shared/extensions.ts";
 
-export { PDFCRAFT_EXTENSIONS, WORDCRAFT_EXTENSIONS };
+export { GRIDCRAFT_EXTENSIONS, PDFCRAFT_EXTENSIONS, WORDCRAFT_EXTENSIONS };
 export const ALL_SUPPORTED_EXTENSIONS = new Set<string>([
   ...WORDCRAFT_EXTENSIONS,
   ...PDFCRAFT_EXTENSIONS,
+  ...GRIDCRAFT_EXTENSIONS,
 ]);
 
 /**
@@ -178,5 +183,39 @@ export function discoverPdfCraftApp(configuredPath?: string): string | null {
       process.platform === "win32"
         ? ["pdfcraft.exe", "pdfcraft"]
         : ["pdfcraft"],
+  });
+}
+
+export function discoverGridCraftCli(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\GridCraft\\gridcraft-cli.exe",
+            "C:\\Program Files (x86)\\GridCraft\\gridcraft-cli.exe",
+          ]
+        : ["/Applications/GridCraft.app/Contents/MacOS/gridcraft-cli", "/usr/local/bin/gridcraft-cli"],
+    pathNames:
+      process.platform === "win32"
+        ? ["gridcraft-cli.exe", "gridcraft-cli"]
+        : ["gridcraft-cli"],
+  });
+}
+
+export function discoverGridCraftApp(configuredPath?: string): string | null {
+  return discoverBinary({
+    configuredPath,
+    defaultCandidates:
+      process.platform === "win32"
+        ? [
+            "C:\\Program Files\\GridCraft\\gridcraft.exe",
+            "C:\\Program Files (x86)\\GridCraft\\gridcraft.exe",
+          ]
+        : ["/Applications/GridCraft.app/Contents/MacOS/gridcraft", "/usr/local/bin/gridcraft"],
+    pathNames:
+      process.platform === "win32"
+        ? ["gridcraft.exe", "gridcraft"]
+        : ["gridcraft"],
   });
 }

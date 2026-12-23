@@ -85,6 +85,16 @@ const L = IS_RU
       movePageLabel: "Переместить текущую страницу на позицию",
       movePageBtn: "Переместить",
       pageOpDone: (msg: string) => msg,
+      openGridApp: "Открыть в GridCraft",
+      openedInGridApp: "Открыл в GridCraft",
+      loadingGrid: "Загружаю таблицу через GridCraft...",
+      tableTab: "Таблица",
+      formulas: "Формулы",
+      emptySheet: "Лист пуст.",
+      sheetsCount: (n: number) => `${n} лист.`,
+      cellsCount: (n: number) => `${n} яч.`,
+      truncatedHint: (maxR: number, maxC: number) =>
+        `Показаны первые ${maxR} строк и ${maxC} столбцов. Для полной таблицы нажмите «Открыть в GridCraft».`,
     }
   : {
       pages: "Pages",
@@ -163,6 +173,16 @@ const L = IS_RU
       movePageLabel: "Move current page to position",
       movePageBtn: "Move",
       pageOpDone: (msg: string) => msg,
+      openGridApp: "Open in GridCraft",
+      openedInGridApp: "Opened in GridCraft",
+      loadingGrid: "Loading spreadsheet with GridCraft...",
+      tableTab: "Table",
+      formulas: "Formulas",
+      emptySheet: "Sheet is empty.",
+      sheetsCount: (n: number) => `${n} sheet${n === 1 ? "" : "s"}`,
+      cellsCount: (n: number) => `${n} cells`,
+      truncatedHint: (maxR: number, maxC: number) =>
+        `Showing first ${maxR} rows and ${maxC} columns. Click Open in GridCraft for the full spreadsheet.`,
     };
 
 const ZOOM_STEPS = [0.75, 1, 1.25, 1.5, 2, 2.5];
@@ -239,6 +259,16 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const [editing, setEditing] = useState(false);
   const [editResult, setEditResult] = useState<string | null>(null);
   const [moveTargetPage, setMoveTargetPage] = useState(1);
+  const [sheetData, setSheetData] = useState<{
+    sheets: Array<{ name: string; usedRange: string; cells: number; protected: boolean }>;
+    activeSheet: string;
+    usedRange: string;
+    rows: string[][];
+    truncatedRows: boolean;
+    truncatedCols: boolean;
+  } | null>(null);
+  const [selectedSheet, setSelectedSheet] = useState<string | undefined>(undefined);
+  const [showFormulas, setShowFormulas] = useState(false);
 
   const collectIdRef = useRef(1);
   const lastMtimeRef = useRef<number | null>(null);
@@ -247,8 +277,10 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
   const scale = ZOOM_STEPS[zoomIdx] ?? 1.5;
   const displayName = info?.name ?? path.split(/[\\/]/).pop() ?? path;
   const isPdf = info?.adapterId === "pdfcraft" || /\.pdf$/i.test(path);
-  const openAppLabel = isPdf ? L.openPdfApp : L.openApp;
-  const loadingLabel = isPdf ? L.loadingPdf : L.loading;
+  const isGrid =
+    info?.adapterId === "gridcraft" || /\.(xlsx|xls|csv|tsv|ods)$/i.test(path);
+  const openAppLabel = isGrid ? L.openGridApp : isPdf ? L.openPdfApp : L.openApp;
+  const loadingLabel = isGrid ? L.loadingGrid : isPdf ? L.loadingPdf : L.loading;
 
   const showNotice = useCallback((msg: string) => {
     setToast(msg);
@@ -301,6 +333,42 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     [path, rpc, sourcePayload],
   );
 
+  const loadSheet = useCallback(
+    async (targetSheet?: string, formulasFlag = false) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await rpc.call("craft_sheet", {
+          path,
+          ...(sourcePayload ? { source: sourcePayload } : {}),
+          ...(targetSheet ? { sheet: targetSheet } : {}),
+          formulas: formulasFlag,
+          maxRows: 200,
+          maxCols: 30,
+        });
+        if (!res.ok) {
+          setError(res.error ?? "Failed to load spreadsheet.");
+          return;
+        }
+        setSheetData({
+          sheets: res.sheets ?? [],
+          activeSheet: res.activeSheet ?? "",
+          usedRange: res.usedRange ?? "",
+          rows: res.rows ?? [],
+          truncatedRows: res.truncatedRows === true,
+          truncatedCols: res.truncatedCols === true,
+        });
+        if (res.activeSheet) setSelectedSheet(res.activeSheet);
+        if (typeof res.mtimeMs === "number") lastMtimeRef.current = res.mtimeMs;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [path, rpc, sourcePayload],
+  );
+
   const loadText = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -331,6 +399,8 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       const clampedPage = Math.min(page, Math.max(1, latest.pages));
       if (tab === "text") {
         await loadText();
+      } else if (isGrid) {
+        await loadSheet(selectedSheet, showFormulas);
       } else {
         await loadPage(clampedPage, scale, markup);
       }
@@ -338,13 +408,16 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       setError(err instanceof Error ? err.message : String(err));
       setLoading(false);
     }
-  }, [loadInfo, loadPage, loadText, markup, page, scale, tab]);
+  }, [isGrid, loadInfo, loadPage, loadSheet, loadText, markup, page, scale, selectedSheet, showFormulas, tab]);
 
   // Initial load on path change
   useEffect(() => {
     setPage(1);
     setInfo(null);
     setImageBase64(null);
+    setSheetData(null);
+    setSelectedSheet(undefined);
+    setShowFormulas(false);
     setTextContent("");
     setEditResult(null);
     setFindCount(null);
@@ -354,8 +427,12 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     setSelPopup(null);
     void (async () => {
       try {
-        await loadInfo();
-        await loadPage(1, scale, markup);
+        const latest = await loadInfo();
+        if (latest.adapterId === "gridcraft" || /\.(xlsx|xls|csv|tsv|ods)$/i.test(path)) {
+          await loadSheet(undefined, false);
+        } else {
+          await loadPage(1, scale, markup);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
         setLoading(false);
@@ -364,16 +441,20 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, sourceKey]);
 
-  // Re-render when page/scale/markup change while on pages tab
+  // Re-render when page/scale/markup/sheet/formulas change
   useEffect(() => {
     if (!info) return;
     if (tab === "pages") {
-      void loadPage(page, scale, markup);
+      if (isGrid) {
+        void loadSheet(selectedSheet, showFormulas);
+      } else {
+        void loadPage(page, scale, markup);
+      }
     } else if (tab === "text") {
       void loadText();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, page, scale, markup]);
+  }, [tab, page, scale, markup, selectedSheet, showFormulas]);
 
   // Poll file mtime every 3s while tab is visible to auto-refresh after external saves
   useEffect(() => {
@@ -657,19 +738,31 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
       >
         <div style={{ display: "flex", gap: 4 }}>
           <button type="button" style={btnStyle(tab === "pages")} onClick={() => setTab("pages")}>
-            {L.pages}
+            {isGrid ? L.tableTab : L.pages}
           </button>
           <button type="button" style={btnStyle(tab === "text")} onClick={() => setTab("text")}>
             {L.text}
           </button>
-          <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
-            {L.edit}
-          </button>
+          {!isGrid && (
+            <button type="button" style={btnStyle(tab === "edit")} onClick={() => setTab("edit")}>
+              {L.edit}
+            </button>
+          )}
         </div>
 
         <span style={{ flex: 1 }} />
 
-        {tab === "pages" && (
+        {tab === "pages" && isGrid && (
+          <button
+            type="button"
+            style={btnStyle(showFormulas)}
+            onClick={() => setShowFormulas((prev) => !prev)}
+          >
+            fx {L.formulas}
+          </button>
+        )}
+
+        {tab === "pages" && !isGrid && (
           <>
             <button
               type="button"
@@ -781,7 +874,11 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
         <strong style={{ opacity: 1 }}>{displayName}</strong>
         {info && (
           <span>
-            {isPdf ? L.pagesCount(info.pages) : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
+            {isGrid
+              ? `${L.sheetsCount(info.paragraphs)} · ${L.cellsCount(info.words)}${sheetData?.usedRange ? ` · ${sheetData.usedRange}` : ""}`
+              : isPdf
+                ? L.pagesCount(info.pages)
+                : `${info.words} ${L.words} · ${info.paragraphs} ${L.paragraphs}`}
             {info.readOnly ? ` · ${L.readOnly}` : ""}
           </span>
         )}
@@ -811,7 +908,92 @@ export function CraftViewer({ path, source }: PluginFileOpenerProps) {
 
       {/* Main viewport */}
       <div style={{ flex: 1, overflow: "auto", padding: 12 }}>
-        {tab === "pages" && (
+        {tab === "pages" && isGrid && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {sheetData && sheetData.sheets.length > 1 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                {sheetData.sheets.map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    style={btnStyle(s.name === sheetData.activeSheet)}
+                    onClick={() => setSelectedSheet(s.name)}
+                  >
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {(sheetData?.truncatedRows || sheetData?.truncatedCols) && (
+              <div style={{ fontSize: 11, opacity: 0.72 }}>{L.truncatedHint(200, 30)}</div>
+            )}
+            {loading && !sheetData ? (
+              <div style={{ padding: 32, opacity: 0.7, textAlign: "center" }}>{loadingLabel}</div>
+            ) : !sheetData || sheetData.rows.length === 0 ? (
+              <div style={{ padding: 32, opacity: 0.7, textAlign: "center" }}>{L.emptySheet}</div>
+            ) : (
+              <div
+                style={{
+                  overflow: "auto",
+                  border: "1px solid var(--border, rgba(128,128,128,0.25))",
+                  borderRadius: 6,
+                }}
+              >
+                <table style={{ borderCollapse: "collapse", fontSize: 12, width: "100%" }}>
+                  <tbody>
+                    {sheetData.rows.map((row, rIdx) => (
+                      <tr
+                        key={rIdx}
+                        style={{
+                          background:
+                            rIdx === 0
+                              ? "var(--accent, rgba(128,128,128,0.16))"
+                              : rIdx % 2 === 0
+                                ? "rgba(128,128,128,0.04)"
+                                : "transparent",
+                        }}
+                      >
+                        <td
+                          style={{
+                            padding: "4px 6px",
+                            borderRight: "1px solid var(--border, rgba(128,128,128,0.2))",
+                            borderBottom: "1px solid var(--border, rgba(128,128,128,0.15))",
+                            opacity: 0.55,
+                            fontSize: 10,
+                            textAlign: "right",
+                            userSelect: "none",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {rIdx + 1}
+                        </td>
+                        {row.map((cell, cIdx) => (
+                          <td
+                            key={cIdx}
+                            style={{
+                              padding: "4px 8px",
+                              borderRight: "1px solid var(--border, rgba(128,128,128,0.15))",
+                              borderBottom: "1px solid var(--border, rgba(128,128,128,0.15))",
+                              fontWeight: rIdx === 0 ? 600 : 400,
+                              verticalAlign: "top",
+                              maxWidth: 320,
+                              wordBreak: "break-word",
+                              whiteSpace: "pre-wrap",
+                            }}
+                          >
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "pages" && !isGrid && (
           <div style={{ display: "flex", justifyContent: "center", minHeight: "100%" }}>
             {loading && !imageBase64 ? (
               <div style={{ padding: 32, opacity: 0.7 }}>{loadingLabel}</div>

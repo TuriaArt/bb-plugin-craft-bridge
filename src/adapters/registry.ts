@@ -1,4 +1,5 @@
 import { getExtension } from "../core/paths.ts";
+import { GridCraftAdapter, type GridCraftConfigProvider } from "./gridcraft.ts";
 import { PdfCraftAdapter, type PdfCraftConfigProvider } from "./pdfcraft.ts";
 import type { AdapterStatus, CraftAdapter } from "./types.ts";
 import { WordCraftAdapter, type WordCraftConfigProvider } from "./wordcraft.ts";
@@ -32,10 +33,11 @@ export class CraftAdapterRegistry {
 export function createDefaultRegistry(
   wordCraftConfig?: WordCraftConfigProvider,
   pdfCraftConfig?: PdfCraftConfigProvider,
+  gridCraftConfig?: GridCraftConfigProvider,
 ): CraftAdapterRegistry {
   return new CraftAdapterRegistry([
     new WordCraftAdapter(wordCraftConfig),
     new PdfCraftAdapter(pdfCraftConfig),
-    // v0.3.0: GridCraftAdapter
+    new GridCraftAdapter(gridCraftConfig),
   ]);
 }

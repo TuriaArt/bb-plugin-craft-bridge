@@ -10,6 +10,7 @@ import { RenderCache } from "../src/core/render-cache.ts";
 import { locateDocument, type LocateSdk } from "../src/core/locate.ts";
 import { countLiteralOccurrences } from "../src/adapters/wordcraft.ts";
 import { buildPdfEditArgs, parsePdfCraftInfo } from "../src/adapters/pdfcraft.ts";
+import { parseCsvRows, parseGridCraftInfo } from "../src/adapters/gridcraft.ts";
 import { createDefaultRegistry } from "../src/adapters/registry.ts";
 
 describe("paths", () => {
@@ -189,7 +190,7 @@ describe("countLiteralOccurrences", () => {
 });
 
 describe("registry", () => {
-  it("maps WordCraft and PdfCraft extensions to their adapters", () => {
+  it("maps WordCraft, PdfCraft, and GridCraft extensions to their adapters", () => {
     const registry = createDefaultRegistry();
     for (const ext of ["docx", "doc", "odt", "rtf"]) {
       const adapter = registry.getAdapterForPath(`C:\\docs\\sample.${ext}`);
@@ -197,7 +198,32 @@ describe("registry", () => {
     }
     const pdfAdapter = registry.getAdapterForPath("C:\\docs\\scan.PDF");
     assert.equal(pdfAdapter?.id, "pdfcraft");
+    for (const ext of ["xlsx", "xls", "csv", "tsv", "ods"]) {
+      const gridAdapter = registry.getAdapterForPath(`C:\\docs\\table.${ext}`);
+      assert.equal(gridAdapter?.id, "gridcraft");
+    }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("gridcraft helpers", () => {
+  it("parses gridcraft-cli info JSON sheets", () => {
+    const info = parseGridCraftInfo(
+      '{"activeSheet": 1, "sheets": [{"name": "Лист1", "usedRange": "A1:C5", "cells": 15}, {"name": "Итог", "usedRange": "A1:B2", "cells": 4, "protected": true}]}',
+    );
+    assert.equal(info.activeSheetIndex, 1);
+    assert.equal(info.sheets.length, 2);
+    assert.equal(info.sheets[0].name, "Лист1");
+    assert.equal(info.sheets[1].protected, true);
+  });
+
+  it("parses RFC-4180 CSV with quotes, commas, escaped quotes, and Cyrillic", () => {
+    const rows = parseCsvRows('№,Имя,Описание\r\n1,"Иванов, П.","Сказал ""ок"""\n2,Петрова,Тест');
+    assert.deepEqual(rows, [
+      ["№", "Имя", "Описание"],
+      ["1", "Иванов, П.", 'Сказал "ок"'],
+      ["2", "Петрова", "Тест"],
+    ]);
   });
 });
 

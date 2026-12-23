@@ -79,6 +79,32 @@ export interface PageEditResponse {
   info?: DocumentInfo;
 }
 
+export interface SheetSummary {
+  name: string;
+  usedRange: string;
+  cells: number;
+  protected: boolean;
+}
+
+export interface SheetDataRequest {
+  path: string;
+  sheet?: string;
+  formulas?: boolean;
+  maxRows?: number;
+  maxCols?: number;
+}
+
+export interface SheetDataResponse {
+  sheets: SheetSummary[];
+  activeSheet: string;
+  usedRange: string;
+  rows: string[][];
+  truncatedRows: boolean;
+  truncatedCols: boolean;
+  formulas: boolean;
+  mtimeMs: number;
+}
+
 export interface CraftAdapter {
   readonly id: CraftAdapterId;
   readonly label: string;
@@ -90,5 +116,6 @@ export interface CraftAdapter {
   findMatches(req: TextFindRequest): Promise<{ matches: number }>;
   applyTextEdit(req: TextEditRequest): Promise<TextEditResponse>;
   applyPageEdit?(req: PageEditRequest): Promise<PageEditResponse>;
+  getSheetData?(req: SheetDataRequest): Promise<SheetDataResponse>;
   openExternal(filePath: string): Promise<{ ok: boolean; appPath: string }>;
 }

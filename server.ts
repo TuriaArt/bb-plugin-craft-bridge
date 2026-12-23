@@ -39,6 +39,13 @@ const documentInfoSchema = z.object({
   readOnly: z.boolean(),
 });
 
+const sheetSummarySchema = z.object({
+  name: z.string(),
+  usedRange: z.string(),
+  cells: z.number(),
+  protected: z.boolean(),
+});
+
 const pageEditOperationSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("rotate"),
@@ -162,6 +169,28 @@ export const rpcContract = defineRpcContract({
       error: z.string().optional(),
     }),
   },
+  craft_sheet: {
+    input: z.object({
+      path: z.string().min(1),
+      source: fileSourceSchema.optional(),
+      sheet: z.string().optional(),
+      formulas: z.boolean().optional(),
+      maxRows: z.number().int().min(1).max(500).optional(),
+      maxCols: z.number().int().min(1).max(100).optional(),
+    }),
+    output: z.object({
+      ok: z.boolean(),
+      sheets: z.array(sheetSummarySchema).optional(),
+      activeSheet: z.string().optional(),
+      usedRange: z.string().optional(),
+      rows: z.array(z.array(z.string())).optional(),
+      truncatedRows: z.boolean().optional(),
+      truncatedCols: z.boolean().optional(),
+      formulas: z.boolean().optional(),
+      mtimeMs: z.number().optional(),
+      error: z.string().optional(),
+    }),
+  },
 });
 
 function errorMessage(err: unknown): string {
@@ -173,6 +202,8 @@ export default async function plugin(bb: BbPluginApi) {
   let wordcraftAppOverride: string | undefined;
   let pdfcraftCliOverride: string | undefined;
   let pdfcraftAppOverride: string | undefined;
+  let gridcraftCliOverride: string | undefined;
+  let gridcraftAppOverride: string | undefined;
 
   const registry = createDefaultRegistry(
     {
@@ -182,6 +213,10 @@ export default async function plugin(bb: BbPluginApi) {
     {
       getCliPath: () => pdfcraftCliOverride,
       getAppPath: () => pdfcraftAppOverride,
+    },
+    {
+      getCliPath: () => gridcraftCliOverride,
+      getAppPath: () => gridcraftAppOverride,
     },
   );
 
@@ -225,17 +260,33 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to pdfcraft.exe if not installed in C:\\Program Files\\PdfCraft\\",
         default: "",
       },
+      gridcraftCliPath: {
+        type: "string",
+        label: "GridCraft CLI path (optional)",
+        description: "Full path to gridcraft-cli.exe if not installed in C:\\Program Files\\GridCraft\\",
+        default: "",
+      },
+      gridcraftAppPath: {
+        type: "string",
+        label: "GridCraft app path (optional)",
+        description: "Full path to gridcraft.exe if not installed in C:\\Program Files\\GridCraft\\",
+        default: "",
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
       wordcraftAppPath: string;
       pdfcraftCliPath: string;
       pdfcraftAppPath: string;
+      gridcraftCliPath: string;
+      gridcraftAppPath: string;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
       pdfcraftCliOverride = values.pdfcraftCliPath.trim() || undefined;
       pdfcraftAppOverride = values.pdfcraftAppPath.trim() || undefined;
+      gridcraftCliOverride = values.gridcraftCliPath.trim() || undefined;
+      gridcraftAppOverride = values.gridcraftAppPath.trim() || undefined;
     };
     applySettings(await settings.get());
     settings.onChange((next) => applySettings(next));
@@ -243,7 +294,7 @@ export default async function plugin(bb: BbPluginApi) {
     bb.log.warn(`Craft Bridge settings setup skipped: ${errorMessage(err)}`);
   }
 
-  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft adapters ready)");
+  bb.log.info("Craft Bridge loaded (WordCraft + PdfCraft + GridCraft adapters ready)");
 
   bb.rpc.register(rpcContract, {
     craft_status: async () => ({
@@ -350,6 +401,25 @@ export default async function plugin(bb: BbPluginApi) {
           message: result.message,
           info: result.info,
         };
+      } catch (err) {
+        return { ok: false, error: errorMessage(err) };
+      }
+    },
+
+    craft_sheet: async ({ path, source, sheet, formulas, maxRows, maxCols }) => {
+      try {
+        const { cleanPath, adapter } = await resolveAdapter(path, source);
+        if (!adapter.getSheetData) {
+          throw new Error(`Spreadsheet preview is not supported by ${adapter.label}.`);
+        }
+        const data = await adapter.getSheetData({
+          path: cleanPath,
+          sheet,
+          formulas,
+          maxRows,
+          maxCols,
+        });
+        return { ok: true, ...data };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };
       }
