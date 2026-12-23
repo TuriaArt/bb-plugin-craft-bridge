@@ -7,6 +7,7 @@ import {
   validateDocumentPath,
 } from "../src/core/paths.ts";
 import { RenderCache } from "../src/core/render-cache.ts";
+import { createDefaultAdapterToggles, isAdapterEnabled } from "../src/core/toggles.ts";
 import { locateDocument, type LocateSdk } from "../src/core/locate.ts";
 import { countLiteralOccurrences } from "../src/adapters/wordcraft.ts";
 import { buildPdfEditArgs, parsePdfCraftInfo } from "../src/adapters/pdfcraft.ts";
@@ -233,6 +234,16 @@ describe("registry", () => {
       assert.equal(vecAdapter?.id, "vectorcraft");
     }
     assert.equal(registry.getAdapterForPath("C:\\docs\\sample.xyz"), undefined);
+  });
+});
+
+describe("adapter toggles", () => {
+  it("enables all adapters by default and respects explicit false toggles", () => {
+    const defaults = createDefaultAdapterToggles();
+    assert.equal(isAdapterEnabled(defaults, "wordcraft"), true);
+    assert.equal(isAdapterEnabled(defaults, "vectorcraft"), true);
+    assert.equal(isAdapterEnabled({ ...defaults, filmcraft: false }, "filmcraft"), false);
+    assert.equal(isAdapterEnabled({}, "pdfcraft"), true);
   });
 });
 

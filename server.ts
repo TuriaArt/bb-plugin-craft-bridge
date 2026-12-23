@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createDefaultRegistry } from "./src/adapters/registry.ts";
 import { locateDocument, type LocateSdk, type OpenerSource } from "./src/core/locate.ts";
 import { validateDocumentPath } from "./src/core/paths.ts";
+import { createDefaultAdapterToggles, isAdapterEnabled } from "./src/core/toggles.ts";
 
 const fileSourceSchema = z
   .object({
@@ -25,6 +26,7 @@ const adapterStatusSchema = z.object({
   appPath: z.string().nullable(),
   available: z.boolean(),
   canOpenExternal: z.boolean(),
+  enabled: z.boolean().optional(),
 });
 
 const documentInfoSchema = z.object({
@@ -259,6 +261,7 @@ export default async function plugin(bb: BbPluginApi) {
   let filmcraftAppOverride: string | undefined;
   let vectorcraftCliOverride: string | undefined;
   let vectorcraftAppOverride: string | undefined;
+  let enabledAdapters = createDefaultAdapterToggles();
 
   const registry = createDefaultRegistry(
     {
@@ -304,6 +307,11 @@ export default async function plugin(bb: BbPluginApi) {
     const adapter = registry.getAdapterForPath(cleanPath);
     if (!adapter) {
       throw new Error(`No Craft adapter registered for: ${cleanPath}`);
+    }
+    if (!isAdapterEnabled(enabledAdapters, adapter.id)) {
+      throw new Error(
+        `Adapter ${adapter.label} is disabled in Craft Bridge settings. Enable it in plugin settings to open this file.`,
+      );
     }
     return { cleanPath, adapter };
   };
@@ -407,6 +415,54 @@ export default async function plugin(bb: BbPluginApi) {
         description: "Full path to vectorcraft.exe if not installed in C:\\Program Files\\VectorCraft\\",
         default: "",
       },
+      enableWordcraft: {
+        type: "boolean",
+        label: "Enable WordCraft (.docx, .doc, .odt, .rtf)",
+        description: "Turn off if you don't want Craft Bridge to handle WordCraft documents.",
+        default: true,
+      },
+      enablePdfcraft: {
+        type: "boolean",
+        label: "Enable PdfCraft (.pdf)",
+        description: "Turn off if you don't want Craft Bridge to handle PDF documents.",
+        default: true,
+      },
+      enableGridcraft: {
+        type: "boolean",
+        label: "Enable GridCraft (.xlsx, .xls, .csv, .tsv, .ods)",
+        description: "Turn off if you don't want Craft Bridge to handle spreadsheets.",
+        default: true,
+      },
+      enableDeckcraft: {
+        type: "boolean",
+        label: "Enable DeckCraft (.pptx, .deckcraft)",
+        description: "Turn off if you don't want Craft Bridge to handle presentations.",
+        default: true,
+      },
+      enableSoundcraft: {
+        type: "boolean",
+        label: "Enable SoundCraft (.wav, .mp3, .flac, .m4a, .ogg, .scraft)",
+        description: "Turn off if you don't want Craft Bridge to handle audio files.",
+        default: true,
+      },
+      enablePhotocraft: {
+        type: "boolean",
+        label: "Enable PhotoCraft (.png, .jpg, .webp, .psd, .pcraft, .exr)",
+        description: "Turn off if you don't want Craft Bridge to handle raster images.",
+        default: true,
+      },
+      enableFilmcraft: {
+        type: "boolean",
+        label: "Enable FilmCraft (.mp4, .mov, .mkv, .webm, .fcproj)",
+        description: "Turn off if you don't want Craft Bridge to handle video files.",
+        default: true,
+      },
+      enableVectorcraft: {
+        type: "boolean",
+        label: "Enable VectorCraft (.svg, .ai, .eps, .vectorcraft, .dxf)",
+        description: "Turn off if you don't want Craft Bridge to handle vector graphics.",
+        default: true,
+      },
     });
     const applySettings = (values: {
       wordcraftCliPath: string;
@@ -425,6 +481,14 @@ export default async function plugin(bb: BbPluginApi) {
       filmcraftAppPath: string;
       vectorcraftCliPath: string;
       vectorcraftAppPath: string;
+      enableWordcraft: boolean;
+      enablePdfcraft: boolean;
+      enableGridcraft: boolean;
+      enableDeckcraft: boolean;
+      enableSoundcraft: boolean;
+      enablePhotocraft: boolean;
+      enableFilmcraft: boolean;
+      enableVectorcraft: boolean;
     }) => {
       wordcraftCliOverride = values.wordcraftCliPath.trim() || undefined;
       wordcraftAppOverride = values.wordcraftAppPath.trim() || undefined;
@@ -442,6 +506,16 @@ export default async function plugin(bb: BbPluginApi) {
       filmcraftAppOverride = values.filmcraftAppPath.trim() || undefined;
       vectorcraftCliOverride = values.vectorcraftCliPath.trim() || undefined;
       vectorcraftAppOverride = values.vectorcraftAppPath.trim() || undefined;
+      enabledAdapters = {
+        wordcraft: values.enableWordcraft !== false,
+        pdfcraft: values.enablePdfcraft !== false,
+        gridcraft: values.enableGridcraft !== false,
+        deckcraft: values.enableDeckcraft !== false,
+        soundcraft: values.enableSoundcraft !== false,
+        photocraft: values.enablePhotocraft !== false,
+        filmcraft: values.enableFilmcraft !== false,
+        vectorcraft: values.enableVectorcraft !== false,
+      };
     };
     applySettings(await settings.get());
     settings.onChange((next) => applySettings(next));
@@ -456,6 +530,7 @@ export default async function plugin(bb: BbPluginApi) {
       adapters: registry.getStatuses().map((s) => ({
         ...s,
         extensions: [...s.extensions],
+        enabled: isAdapterEnabled(enabledAdapters, s.id),
       })),
     }),
 

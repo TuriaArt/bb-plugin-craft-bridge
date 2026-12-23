@@ -1,0 +1,20 @@
+import type { CraftAdapterId } from "../adapters/types.ts";
+
+export type AdapterToggleMap = Record<CraftAdapterId, boolean>;
+
+export function createDefaultAdapterToggles(): AdapterToggleMap {
+  return {
+    wordcraft: true,
+    pdfcraft: true,
+    gridcraft: true,
+    deckcraft: true,
+    soundcraft: true,
+    photocraft: true,
+    filmcraft: true,
+    vectorcraft: true,
+  };
+}
+
+export function isAdapterEnabled(toggles: Partial<AdapterToggleMap>, id: CraftAdapterId): boolean {
+  return toggles[id] !== false;
+}
